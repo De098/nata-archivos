@@ -19,13 +19,6 @@
     <string name="cancelar">Cancel</string>
     <string name="n_papelera">Moving to the bin</string>
     <string name="n_recuperando">Restoring</string>
-    <!-- sincronizar una carpeta del móvil con el servidor -->
-    <string name="s_titulo">Sync</string>
-    <string name="s_sincronizando">Syncing %1$s</string>
-    <plurals name="s_hecho">
-        <item quantity="one">%1$s: %2$d file copied to the server.</item>
-        <item quantity="other">%1$s: %2$d files copied to the server.</item>
-    </plurals>
     <!-- widget de los discos del servidor -->
     <string name="w_titulo">Server disks</string>
     <string name="w_vacio">Open server folders in the app (or tap here while the server is on) to see their space.</string>

@@ -135,7 +135,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun borrarConexion(id: String) {
             Smb.cerrar(id); Conexiones.borrar(this@MainActivity, id)
-            Papelera.olvidarServidor(this@MainActivity, id); Sincro.olvidarServidor(this@MainActivity, id); Discos.olvidar(this@MainActivity, id)
+            Papelera.olvidarServidor(this@MainActivity, id); Discos.olvidar(this@MainActivity, id)
         }
 
         @JavascriptInterface
@@ -365,33 +365,6 @@ class MainActivity : Activity() {
                 js(o)
             }
             js(resp("papelera", p).put("fase", "fin").put("ok", true))
-        }
-
-        // ---------- sincronizar ----------
-
-        @JavascriptInterface
-        fun sincros(): String { val a = JSONArray(); Sincro.lista(this@MainActivity).forEach { a.put(it.json()) }; return a.toString() }
-
-        /** Nueva o cambiada: {id?, origen, destino, auto}. Devuelve {ok, id}. */
-        @JavascriptInterface
-        fun guardarSincro(t: String): String = try {
-            val j = JSONObject(t)
-            val vieja = Sincro.buscar(this@MainActivity, j.optString("id"))
-            val x = vieja?.copy(auto = j.optBoolean("auto", vieja.auto)) ?: ParSincro.de(j)
-            if (!Ruta.esLocal(x.origen) || !Ruta.esSmb(x.destino)) throw java.io.IOException("error")
-            Sincro.guardar(this@MainActivity, x)
-            JSONObject().put("ok", true).put("id", x.id).toString()
-        } catch (_: Exception) { JSONObject().put("ok", false).put("error", "error").toString() }
-
-        @JavascriptInterface
-        fun borrarSincro(id: String) = Sincro.borrar(this@MainActivity, id)
-
-        /** «Sincronizar ahora»: va a la cola de trabajos, con su barra. */
-        @JavascriptInterface
-        fun sincronizar(id: String): Int {
-            val x = Sincro.buscar(this@MainActivity, id) ?: return -1
-            pedirAvisosUnaVez()
-            return Trabajos.nuevo(this@MainActivity, "sincro", listOf(x.id), x.destino, Ruta.nombre(x.origen)).id
         }
 
         // ---------- discos de los servidores ----------
@@ -630,7 +603,6 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33)
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { atras() }
         Trabajos.oyente = { js(JSONObject().put("tipo", "trabajos")) }
-        Sincro.programar(this)
         // lo que lleve más de 30 días en las papeleras del móvil se borra ya (las de los servidores, al usarlas)
         thread { for ((_, dir, _) in volumenes()) try { Papelera.listar(Ruta.local(dir)) } catch (_: Exception) {} }
         val deHistorial = ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0

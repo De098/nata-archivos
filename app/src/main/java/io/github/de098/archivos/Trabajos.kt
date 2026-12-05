@@ -27,7 +27,7 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * Copiar, mover, borrar (a la papelera o del todo), recuperar, comprimir, extraer y sincronizar, de uno en uno y en
+ * Copiar, mover, borrar (a la papelera o del todo), recuperar, comprimir, extraer, de uno en uno y en
  * segundo plano (servicio con aviso fijo y barra de progreso; en Android 16+, también en la barra de arriba).
  * Mientras dura, el móvil no se duerme ni apaga el wifi (si no, las copias largas a Samba se cortan).
  */
@@ -47,7 +47,7 @@ class Trabajo(val id: Int, val tipo: String, val origenes: List<String>, val des
     @Volatile var inicio = 0L
     @Volatile var fin = 0L
     @Volatile var resultado = ""             // ruta del zip o carpeta creada (para abrirla al acabar)
-    @Volatile var nombrePrimero: String? = null   // el nombre a enseñar si la ruta no lo dice (papelera, sincronizar)
+    @Volatile var nombrePrimero: String? = null   // el nombre a enseñar si la ruta no lo dice (papelera)
     val respuestas = LinkedBlockingQueue<Pair<String, Boolean>>()
 
     fun json(): JSONObject = JSONObject().put("id", id).put("tipo", tipo).put("estado", estado).put("hechos", hechos)
@@ -112,7 +112,6 @@ object Trabajos {
                 "vaciar" -> vaciar(t)
                 "comprimir" -> comprimir(t)
                 "extraer" -> extraer(t)
-                "sincro" -> sincro(c, t)
             }
             t.estado = if (t.cancelar) "cancelado" else "hecho"
         } catch (_: Cancelado) {
@@ -283,15 +282,6 @@ object Trabajos {
         for (raiz in t.origenes) Papelera.vaciar(raiz) { n -> parar(t); t.actual = n; t.archivos++; avisar() }
     }
 
-    /** Sincronizar (a mano): origenes = [id de la sincronización]. */
-    private fun sincro(c: Context, t: Trabajo) {
-        val n = Sincro.ejecutar(c, t.origenes.first(), { actual, hechos, total, archivos, archivosTotal ->
-            t.actual = actual; t.hechos = hechos; t.total = total; t.archivos = archivos; t.archivosTotal = archivosTotal; avisar()
-        }, { t.cancelar })
-        t.archivos = n
-        t.resultado = t.destino
-    }
-
     // ---------- ZIP ----------
 
     private class Contador(i: InputStream, val t: Trabajo) : FilterInputStream(i) {
@@ -444,7 +434,6 @@ class ServicioTrabajos : Service() {
         Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
 
     private fun titulo(t: Trabajo): String = when (t.tipo) {
-        "sincro" -> getString(R.string.s_sincronizando, t.nombrePrimero ?: "")
         else -> getString(when (t.tipo) {
             "mover" -> R.string.n_moviendo; "borrar" -> R.string.n_papelera; "eliminar", "vaciar" -> R.string.n_borrando
             "recuperar" -> R.string.n_recuperando; "comprimir" -> R.string.n_comprimiendo; "extraer" -> R.string.n_extrayendo
