@@ -397,6 +397,44 @@ class ServicioTrabajos : Service() {
         const val CANCELAR = "cancelar"
         /** La app está a la vista: no hace falta el aviso de «terminado». */
         @Volatile var appALaVista = false
+        /** Un solo aviso de «terminado» para copias y sincronizaciones: el nuevo sustituye al anterior. */
+        const val AVISO_FIN = 2
+
+        private fun abrir(c: Context): PendingIntent = PendingIntent.getActivity(c, 0,
+            Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
+
+        private fun canales(c: Context) {
+            val nm = c.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CANAL, c.getString(R.string.ch_trabajos), NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CANAL_FIN, c.getString(R.string.ch_terminados), NotificationManager.IMPORTANCE_DEFAULT))
+        }
+
+        /**
+         * El aviso de progreso, el mismo para copiar/mover/borrar… y para la sincronización automática.
+         * pct de 0 a 100, o -1 si aún no se sabe. En Android 16+ sale como «actualización en directo» (pastilla con el % arriba).
+         */
+        fun avisoProgreso(c: Context, titulo: String, texto: String?, pct: Int, cancelar: PendingIntent?): Notification {
+            canales(c)
+            val b = Notification.Builder(c, CANAL).setSmallIcon(R.drawable.ic_aviso).setOngoing(true).setOnlyAlertOnce(true)
+                .setContentIntent(abrir(c)).setCategory(Notification.CATEGORY_PROGRESS).setContentTitle(titulo)
+            if (!texto.isNullOrEmpty()) b.setContentText(texto)
+            if (pct >= 0) b.setProgress(100, pct, false) else b.setProgress(0, 0, true)
+            if (Build.VERSION.SDK_INT >= 36) {
+                b.addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+                b.setStyle(Notification.ProgressStyle().setStyledByProgress(true).setProgressIndeterminate(pct < 0).setProgress(maxOf(0, pct)))
+                if (pct >= 0) b.setShortCriticalText("$pct %")
+            }
+            if (cancelar != null) b.addAction(Notification.Action.Builder(null, c.getString(R.string.cancelar), cancelar).build())
+            return b.build()
+        }
+
+        /** El aviso de «terminado», también común a copias y sincronizaciones. */
+        fun avisoTerminado(c: Context, titulo: String, texto: String) {
+            canales(c)
+            val n = Notification.Builder(c, CANAL_FIN).setSmallIcon(R.drawable.ic_aviso).setAutoCancel(true)
+                .setContentTitle(titulo).setContentText(texto).setContentIntent(abrir(c)).build()
+            try { c.getSystemService(NotificationManager::class.java).notify(AVISO_FIN, n) } catch (_: Exception) {}
+        }
     }
 
     private var hilo: Thread? = null
@@ -410,9 +448,7 @@ class ServicioTrabajos : Service() {
         super.onCreate()
         actual = this
         Origenes.ctx = applicationContext
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CANAL, getString(R.string.ch_trabajos), NotificationManager.IMPORTANCE_LOW))
-        nm.createNotificationChannel(NotificationChannel(CANAL_FIN, getString(R.string.ch_terminados), NotificationManager.IMPORTANCE_DEFAULT))
+        canales(this)
     }
 
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
@@ -447,9 +483,6 @@ class ServicioTrabajos : Service() {
         actual = null
     }
 
-    private fun abrirApp(): PendingIntent = PendingIntent.getActivity(this, 0,
-        Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
-
     private fun titulo(t: Trabajo): String = when (t.tipo) {
         "sincro" -> getString(R.string.s_sincronizando, t.nombrePrimero ?: "")
         else -> getString(when (t.tipo) {
@@ -461,29 +494,17 @@ class ServicioTrabajos : Service() {
 
     private fun aviso(): Notification {
         val t = Trabajos.lista.firstOrNull { it.estado == "marcha" || it.estado == "pregunta" } ?: Trabajos.lista.firstOrNull { it.estado == "espera" }
-        val b = Notification.Builder(this, CANAL).setSmallIcon(R.drawable.ic_aviso).setOngoing(true).setOnlyAlertOnce(true)
-            .setContentIntent(abrirApp()).setCategory(Notification.CATEGORY_PROGRESS)
-        if (t == null) return b.setContentTitle(getString(R.string.n_preparando)).build()
+            ?: return avisoProgreso(this, getString(R.string.n_preparando), null, -1, null)
         val en = Trabajos.lista.count { it.activo() }
-        b.setContentTitle(titulo(t) + if (en > 1) " (+${en - 1})" else "")
-        if (t.estado == "pregunta") b.setContentText(getString(R.string.n_pregunta, t.pregunta))
-        else b.setContentText(t.actual)
+        val texto = if (t.estado == "pregunta") getString(R.string.n_pregunta, t.pregunta) else t.actual
         val pct = when {
             t.total > 0 -> (t.hechos * 100 / t.total).toInt().coerceIn(0, 100)
             t.archivosTotal > 0 -> (t.archivos * 100 / t.archivosTotal).coerceIn(0, 100)
             else -> -1
         }
-        if (pct >= 0) b.setProgress(100, pct, false) else b.setProgress(0, 0, true)
-        // Android 16+: «actualización en directo», la copia sale como una pastilla con el % en la barra de arriba
-        if (Build.VERSION.SDK_INT >= 36) {
-            b.addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
-            b.setStyle(Notification.ProgressStyle().setStyledByProgress(true).setProgressIndeterminate(pct < 0).setProgress(maxOf(0, pct)))
-            if (pct >= 0) b.setShortCriticalText("$pct %")
-        }
         val cancelar = PendingIntent.getService(this, t.id, Intent(this, ServicioTrabajos::class.java).setAction(CANCELAR).putExtra("id", t.id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        b.addAction(Notification.Action.Builder(null, getString(R.string.cancelar), cancelar).build())
-        return b.build()
+        return avisoProgreso(this, titulo(t) + if (en > 1) " (+${en - 1})" else "", texto, pct, cancelar)
     }
 
     fun pintar() {
@@ -496,9 +517,7 @@ class ServicioTrabajos : Service() {
     private fun avisoFin(l: List<Trabajo>) {
         val mal = l.count { it.estado == "error" }
         val texto = if (mal > 0) getString(R.string.n_con_errores, mal) else getString(R.string.n_hecho)
-        val n = Notification.Builder(this, CANAL_FIN).setSmallIcon(R.drawable.ic_aviso).setAutoCancel(true)
-            .setContentTitle(titulo(l.last())).setContentText(texto).setContentIntent(abrirApp()).build()
-        try { getSystemService(NotificationManager::class.java).notify(2, n) } catch (_: Exception) {}
+        avisoTerminado(this, titulo(l.last()), texto)
     }
 
     override fun onDestroy() {

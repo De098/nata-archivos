@@ -1,9 +1,7 @@
 package io.github.de098.archivos
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.job.JobInfo
 import android.app.job.JobParameters
 import android.app.job.JobScheduler
@@ -206,25 +204,8 @@ object Sincro {
         return Smb.responde(con.host.trim(), con.puerto, 1500)
     }
 
-    fun aviso(c: Context, titulo: String, texto: String, progreso: Int, total: Int): Notification {
-        val nm = c.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(ServicioTrabajos.CANAL, c.getString(R.string.ch_trabajos), NotificationManager.IMPORTANCE_LOW))
-        val abrir = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
-        val b = Notification.Builder(c, ServicioTrabajos.CANAL).setSmallIcon(R.drawable.ic_aviso).setOngoing(true).setOnlyAlertOnce(true)
-            .setContentIntent(abrir).setCategory(Notification.CATEGORY_PROGRESS).setContentTitle(titulo).setContentText(texto)
-        if (total > 0) b.setProgress(total, progreso, false) else b.setProgress(0, 0, true)
-        return b.build()
-    }
-
-    fun avisoHecho(c: Context, texto: String) {
-        val nm = c.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(ServicioTrabajos.CANAL_FIN, c.getString(R.string.ch_terminados), NotificationManager.IMPORTANCE_DEFAULT))
-        val abrir = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
-        try {
-            nm.notify(AVISO + 1, Notification.Builder(c, ServicioTrabajos.CANAL_FIN).setSmallIcon(R.drawable.ic_aviso).setAutoCancel(true)
-                .setContentTitle(c.getString(R.string.s_titulo)).setContentText(texto).setContentIntent(abrir).build())
-        } catch (_: Exception) {}
-    }
+    // Los avisos son los mismos que los de las copias (ServicioTrabajos.avisoProgreso / avisoTerminado)
+    fun avisoHecho(c: Context, texto: String) = ServicioTrabajos.avisoTerminado(c, c.getString(R.string.s_titulo), texto)
 
     fun quitarAviso(c: Context) = try { c.getSystemService(NotificationManager::class.java).cancel(AVISO) } catch (_: Exception) {}
     fun ponerAviso(c: Context, n: Notification) = try { c.getSystemService(NotificationManager::class.java).notify(AVISO, n) } catch (_: Exception) {}
@@ -249,8 +230,8 @@ class ServicioSincro : JobService() {
                             val ahora = System.currentTimeMillis()
                             if (ahora - ultimo > 1000) {
                                 ultimo = ahora
-                                val pct = if (total > 0) (hechos * 100 / total).toInt() else 0
-                                Sincro.ponerAviso(this, Sincro.aviso(this, getString(R.string.s_sincronizando, nombre), actual, pct, if (total > 0) 100 else 0))
+                                val pct = if (total > 0) (hechos * 100 / total).toInt().coerceIn(0, 100) else -1
+                                Sincro.ponerAviso(this, ServicioTrabajos.avisoProgreso(this, getString(R.string.s_sincronizando, nombre), actual, pct, null))
                             }
                         }, { parar.get() })
                         if (n > 0) Sincro.avisoHecho(this, resources.getQuantityString(R.plurals.s_hecho, n, nombre, n))
