@@ -125,7 +125,9 @@ object Sincro {
         fun comparar(loc: String, rem: String, nivel: Int) {
             if (parar() || nivel > 40) return
             avance(Ruta.nombre(loc), 0, 0, 0, 0)
-            val locales = Local.listar(loc).filter { !it.oculto && !(par.sinFotos && !it.carpeta && esFoto(it.nombre)) }
+            // Android/data y Android/obb (y cualquier carpeta que Android no deje leer) se saltan en vez de parar todo
+            val lista = try { Local.listar(loc) } catch (_: IOException) { if (nivel == 0) throw IOException("sin_permiso") else return }
+            val locales = lista.filter { !it.oculto && !(par.sinFotos && !it.carpeta && esFoto(it.nombre)) }
             if (locales.isEmpty()) return
             if (!od.existe(rem)) od.crearCarpeta(rem)
             val remotos = od.listar(rem).associateBy { it.nombre.lowercase() }
