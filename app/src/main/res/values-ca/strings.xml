@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Nata Arxius</string>
+    <!-- nombre bajo el icono del cajón de apps: cap sencer: 11 lletres -->
+    <string name="nombre_corto">Nata Arxius</string>
+    <string name="guardar_en">Desa a…</string>
+    <!-- aviso de copias -->
+    <string name="ch_trabajos">Copiar i moure</string>
+    <string name="ch_terminados">Acabats</string>
+    <string name="n_preparando">Preparant…</string>
+    <string name="n_copiando">Copiant</string>
+    <string name="n_moviendo">Movent</string>
+    <string name="n_borrando">Esborrant</string>
+    <string name="n_comprimiendo">Comprimint</string>
+    <string name="n_extrayendo">Extraient</string>
+    <string name="n_pregunta">Ja existeix: %1$s. Obre l\'app per triar.</string>
+    <string name="n_hecho">Fet.</string>
+    <string name="n_con_errores">Acabat amb %1$d error(s). Obre l\'app per veure\'ls.</string>
+    <string name="cancelar">Cancel·la</string>
+</resources>

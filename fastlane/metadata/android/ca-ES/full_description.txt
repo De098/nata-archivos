@@ -1,0 +1,30 @@
+Nata Arxius és un explorador d'arxius senzill, clar i lliure, per al mòbil i per als teus servidors Samba (un ordinador amb Linux o Windows, un NAS, el router…).
+
+<b>Samba de veritat</b>
+<ul>
+<li>SMB 2.0.2, 2.1, 3.0, 3.0.2 i 3.1.1, amb xifratge. Pots deixar-ho en automàtic o fixar la versió.</li>
+<li>Mira la llista de carpetes compartides del servidor o entra directament a la teva.</li>
+<li>Troba els servidors de casa amb un sol botó.</li>
+<li>Dues adreces per servidor: la de casa i una altra per a fora (per exemple Tailscale). Es fa servir la que respon.</li>
+<li>Si el servidor dorm, el desperta (Wake on LAN) i espera que arrenqui.</li>
+<li>Obre vídeos i música del servidor al teu reproductor sense baixar-los abans, i es poden avançar.</li>
+<li>Edita arxius del servidor amb altres apps: el que desen va directe al servidor.</li>
+<li>Còpies dins del mateix servidor sense passar pel mòbil.</li>
+<li>Miniatures de fotos, vídeos i música també al servidor.</li>
+<li>Contrasenyes desades xifrades amb el magatzem de claus d'Android.</li>
+</ul>
+
+<b>Arxius del mòbil</b>
+<ul>
+<li>Memòria interna, targeta SD i USB, amb l'espai lliure.</li>
+<li>Copiar, moure, esborrar, canviar el nom, comprimir i extreure ZIP, també entre el mòbil i el servidor.</li>
+<li>Còpies en segon pla amb barra de progrés; el mòbil no s'adorm ni deixa anar la wifi a mitges.</li>
+<li>Si un arxiu ja existeix, tu tries: substituir, ometre o conservar els dos.</li>
+<li>Cerca per nom a totes les carpetes de dins.</li>
+<li>Visor de fotos (lliscar i pessigar) i de text, que també edita.</li>
+<li>«Comparteix» des de qualsevol app → «Desa a…» una carpeta del mòbil o del servidor.</li>
+<li>Preferits, llista o quadrícula, ordenar per nom, data, mida o tipus.</li>
+<li>Tema clar o fosc i mida de la lletra.</li>
+</ul>
+
+Sense anuncis, sense rastreig i sense connectar-se a res que no sigui teu.

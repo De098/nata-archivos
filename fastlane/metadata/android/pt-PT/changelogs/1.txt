@@ -1,0 +1,1 @@
+Primeira versão: gestor de ficheiros do telemóvel e de servidores Samba (SMB 2 e 3).

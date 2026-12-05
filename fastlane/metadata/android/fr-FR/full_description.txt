@@ -1,0 +1,30 @@
+Nata Fichiers est un gestionnaire de fichiers simple, clair et libre, pour votre téléphone et pour vos serveurs Samba (un ordinateur Linux ou Windows, un NAS, la box…).
+
+<b>Du vrai Samba</b>
+<ul>
+<li>SMB 2.0.2, 2.1, 3.0, 3.0.2 et 3.1.1, avec chiffrement. Laissez-le en automatique ou fixez la version.</li>
+<li>Voyez la liste des dossiers partagés du serveur, ou entrez directement dans le vôtre.</li>
+<li>Trouvez les serveurs de la maison d'un seul bouton.</li>
+<li>Deux adresses par serveur : celle de la maison et une autre pour l'extérieur (Tailscale, par exemple). C'est celle qui répond qui sert.</li>
+<li>Si le serveur dort, il le réveille (Wake on LAN) et attend qu'il démarre.</li>
+<li>Lit les vidéos et la musique du serveur dans votre lecteur sans les télécharger avant, et on peut avancer.</li>
+<li>Modifiez les fichiers du serveur avec d'autres applis : ce qu'elles enregistrent va directement sur le serveur.</li>
+<li>Les copies à l'intérieur d'un même serveur ne passent pas par le téléphone.</li>
+<li>Miniatures des photos, vidéos et musiques, sur le serveur aussi.</li>
+<li>Mots de passe enregistrés chiffrés avec le magasin de clés d'Android.</li>
+</ul>
+
+<b>Les fichiers du téléphone</b>
+<ul>
+<li>Mémoire interne, carte SD et USB, avec l'espace libre.</li>
+<li>Copier, déplacer, supprimer, renommer, compresser et extraire des ZIP, y compris entre le téléphone et le serveur.</li>
+<li>Copies en arrière-plan avec barre de progression ; le téléphone ne se met pas en veille et ne lâche pas le Wi-Fi en cours de route.</li>
+<li>Si un fichier existe déjà, vous choisissez : remplacer, ignorer ou garder les deux.</li>
+<li>Recherche par nom dans tous les sous-dossiers.</li>
+<li>Visionneuse de photos (glisser et pincer) et de texte, qui sait aussi modifier.</li>
+<li>« Partager » depuis n'importe quelle appli → « Enregistrer dans… » un dossier du téléphone ou du serveur.</li>
+<li>Favoris, liste ou grille, tri par nom, date, taille ou type.</li>
+<li>Thème clair ou sombre et taille du texte.</li>
+</ul>
+
+Sans publicité, sans pistage, et sans jamais se connecter à rien qui ne soit à vous.

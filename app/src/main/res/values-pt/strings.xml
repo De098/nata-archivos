@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Nata Ficheiros</string>
+    <!-- nombre bajo el icono del cajón de apps: «Nata Ficheiros» (14 letras) não cabe -->
+    <string name="nombre_corto">Ficheiros</string>
+    <string name="guardar_en">Guardar em…</string>
+    <!-- aviso de copias -->
+    <string name="ch_trabajos">Copiar e mover</string>
+    <string name="ch_terminados">Terminados</string>
+    <string name="n_preparando">A preparar…</string>
+    <string name="n_copiando">A copiar</string>
+    <string name="n_moviendo">A mover</string>
+    <string name="n_borrando">A apagar</string>
+    <string name="n_comprimiendo">A comprimir</string>
+    <string name="n_extrayendo">A extrair</string>
+    <string name="n_pregunta">Já existe: %1$s. Abra a app para escolher.</string>
+    <string name="n_hecho">Feito.</string>
+    <string name="n_con_errores">Terminado com %1$d erro(s). Abra a app para os ver.</string>
+    <string name="cancelar">Cancelar</string>
+</resources>

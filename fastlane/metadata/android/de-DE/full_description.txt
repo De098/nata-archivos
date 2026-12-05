@@ -1,0 +1,30 @@
+Nata Dateien ist ein einfacher, übersichtlicher und freier Dateimanager für dein Handy und deine Samba-Server (ein Linux- oder Windows-Computer, ein NAS, der Router…).
+
+<b>Richtiges Samba</b>
+<ul>
+<li>SMB 2.0.2, 2.1, 3.0, 3.0.2 und 3.1.1, mit Verschlüsselung. Auf Automatisch lassen oder die Version festlegen.</li>
+<li>Sieh dir die Freigaben des Servers an oder geh direkt in deine.</li>
+<li>Findet die Server zu Hause mit einem Knopf.</li>
+<li>Zwei Adressen pro Server: die für zu Hause und eine für unterwegs (zum Beispiel Tailscale). Es wird die genommen, die antwortet.</li>
+<li>Schläft der Server, weckt sie ihn auf (Wake on LAN) und wartet, bis er hochgefahren ist.</li>
+<li>Spielt Videos und Musik vom Server in deinem Player ab, ohne sie vorher herunterzuladen, und man kann vorspulen.</li>
+<li>Bearbeite Dateien auf dem Server mit anderen Apps: Was sie speichern, landet direkt auf dem Server.</li>
+<li>Kopien innerhalb desselben Servers laufen nicht über das Handy.</li>
+<li>Vorschaubilder von Fotos, Videos und Musik, auch auf dem Server.</li>
+<li>Passwörter verschlüsselt im Android-Schlüsselspeicher.</li>
+</ul>
+
+<b>Dateien auf dem Handy</b>
+<ul>
+<li>Interner Speicher, SD-Karte und USB, mit freiem Platz.</li>
+<li>Kopieren, verschieben, löschen, umbenennen, ZIP packen und entpacken, auch zwischen Handy und Server.</li>
+<li>Kopien im Hintergrund mit Fortschrittsbalken; das Handy schläft nicht ein und verliert unterwegs nicht das WLAN.</li>
+<li>Gibt es eine Datei schon, entscheidest du: ersetzen, überspringen oder beide behalten.</li>
+<li>Suche nach Namen in allen Unterordnern.</li>
+<li>Fotobetrachter (wischen und zoomen) und Textbetrachter, der auch bearbeiten kann.</li>
+<li>„Teilen“ aus jeder App → „Speichern in…“ einem Ordner auf dem Handy oder dem Server.</li>
+<li>Favoriten, Liste oder Raster, sortieren nach Name, Datum, Größe oder Typ.</li>
+<li>Helles oder dunkles Design und Schriftgröße.</li>
+</ul>
+
+Ohne Werbung, ohne Tracking und ohne Verbindung zu irgendetwas, das nicht dir gehört.

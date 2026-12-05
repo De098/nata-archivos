@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Nata Dateien</string>
+    <!-- nombre bajo el icono del cajón de apps: „Nata Dateien“ (12 Buchstaben) passt nicht -->
+    <string name="nombre_corto">Dateien</string>
+    <string name="guardar_en">Speichern in…</string>
+    <!-- aviso de copias -->
+    <string name="ch_trabajos">Kopieren und Verschieben</string>
+    <string name="ch_terminados">Fertig</string>
+    <string name="n_preparando">Wird vorbereitet…</string>
+    <string name="n_copiando">Kopieren</string>
+    <string name="n_moviendo">Verschieben</string>
+    <string name="n_borrando">Löschen</string>
+    <string name="n_comprimiendo">Packen</string>
+    <string name="n_extrayendo">Entpacken</string>
+    <string name="n_pregunta">Gibt es schon: %1$s. Öffne die App zum Auswählen.</string>
+    <string name="n_hecho">Fertig.</string>
+    <string name="n_con_errores">Fertig mit %1$d Fehler(n). Öffne die App, um sie zu sehen.</string>
+    <string name="cancelar">Abbrechen</string>
+</resources>

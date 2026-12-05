@@ -1,0 +1,1 @@
+Explorador d'arxius del mòbil i dels teus servidors Samba (SMB 2 i 3)

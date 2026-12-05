@@ -1,0 +1,1 @@
+Gestor de ficheiros do telemóvel e dos seus servidores Samba (SMB 2 e 3)

@@ -1,0 +1,1 @@
+Prima versione: file manager del telefono e dei server Samba (SMB 2 e 3).

@@ -1,0 +1,30 @@
+Nata File è un file manager semplice, chiaro e libero, per il telefono e per i tuoi server Samba (un computer Linux o Windows, un NAS, il router…).
+
+<b>Samba come si deve</b>
+<ul>
+<li>SMB 2.0.2, 2.1, 3.0, 3.0.2 e 3.1.1, con cifratura. Lascialo su automatico o scegli la versione.</li>
+<li>Vedi l'elenco delle cartelle condivise del server o entra direttamente nella tua.</li>
+<li>Trova i server di casa con un solo pulsante.</li>
+<li>Due indirizzi per server: quello di casa e un altro per quando sei fuori (Tailscale, per esempio). Si usa quello che risponde.</li>
+<li>Se il server dorme, lo sveglia (Wake on LAN) e aspetta che si avvii.</li>
+<li>Apre video e musica del server nel tuo lettore senza scaricarli prima, e si può andare avanti.</li>
+<li>Modifica i file del server con altre app: quello che salvano va dritto al server.</li>
+<li>Le copie dentro lo stesso server non passano dal telefono.</li>
+<li>Miniature di foto, video e musica anche sul server.</li>
+<li>Password salvate cifrate con l'archivio chiavi di Android.</li>
+</ul>
+
+<b>I file del telefono</b>
+<ul>
+<li>Memoria interna, scheda SD e USB, con lo spazio libero.</li>
+<li>Copia, sposta, elimina, rinomina, comprimi ed estrai ZIP, anche tra il telefono e il server.</li>
+<li>Copie in background con barra di avanzamento; il telefono non va in standby e non molla il Wi-Fi a metà.</li>
+<li>Se un file esiste già, scegli tu: sostituire, saltare o tenere entrambi.</li>
+<li>Ricerca per nome in tutte le sottocartelle.</li>
+<li>Visualizzatore di foto (scorri e pizzica) e di testo, che può anche modificare.</li>
+<li>«Condividi» da qualsiasi app → «Salva in…» una cartella del telefono o del server.</li>
+<li>Preferiti, elenco o griglia, ordinamento per nome, data, dimensione o tipo.</li>
+<li>Tema chiaro o scuro e dimensione del testo.</li>
+</ul>
+
+Senza pubblicità, senza tracciamento e senza mai collegarsi a niente che non sia tuo.

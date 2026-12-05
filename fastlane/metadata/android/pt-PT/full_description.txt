@@ -1,0 +1,30 @@
+O Nata Ficheiros é um gestor de ficheiros simples, claro e livre, para o telemóvel e para os seus servidores Samba (um computador com Linux ou Windows, um NAS, o router…).
+
+<b>Samba a sério</b>
+<ul>
+<li>SMB 2.0.2, 2.1, 3.0, 3.0.2 e 3.1.1, com cifragem. Pode deixar em automático ou fixar a versão.</li>
+<li>Veja a lista de pastas partilhadas do servidor ou entre diretamente na sua.</li>
+<li>Encontra os servidores de casa com um só botão.</li>
+<li>Dois endereços por servidor: o de casa e outro para fora (por exemplo, Tailscale). Usa-se o que responder.</li>
+<li>Se o servidor estiver a dormir, acorda-o (Wake on LAN) e espera que arranque.</li>
+<li>Abre vídeos e música do servidor no seu leitor sem os transferir antes, e pode avançar.</li>
+<li>Edite ficheiros do servidor com outras apps: o que guardam vai diretamente para o servidor.</li>
+<li>Cópias dentro do mesmo servidor sem passar pelo telemóvel.</li>
+<li>Miniaturas de fotos, vídeos e música também no servidor.</li>
+<li>Palavras-passe guardadas cifradas no armazenamento de chaves do Android.</li>
+</ul>
+
+<b>Ficheiros do telemóvel</b>
+<ul>
+<li>Memória interna, cartão SD e USB, com o espaço livre.</li>
+<li>Copiar, mover, apagar, mudar o nome, comprimir e extrair ZIP, também entre o telemóvel e o servidor.</li>
+<li>Cópias em segundo plano com barra de progresso; o telemóvel não adormece nem larga o Wi-Fi a meio.</li>
+<li>Se um ficheiro já existir, escolhe: substituir, ignorar ou manter os dois.</li>
+<li>Pesquisa por nome em todas as subpastas.</li>
+<li>Visualizador de fotos (deslizar e beliscar) e de texto, que também edita.</li>
+<li>«Partilhar» a partir de qualquer app → «Guardar em…» uma pasta do telemóvel ou do servidor.</li>
+<li>Favoritos, lista ou grelha, ordenar por nome, data, tamanho ou tipo.</li>
+<li>Tema claro ou escuro e tamanho da letra.</li>
+</ul>
+
+Sem anúncios, sem rastreio e sem se ligar a nada que não seja seu.

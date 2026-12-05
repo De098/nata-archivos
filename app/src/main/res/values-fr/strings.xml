@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Nata Fichiers</string>
+    <!-- nombre bajo el icono del cajón de apps: «Nata Fichiers» (13 lettres) ne tient pas -->
+    <string name="nombre_corto">Fichiers</string>
+    <string name="guardar_en">Enregistrer dans…</string>
+    <!-- aviso de copias -->
+    <string name="ch_trabajos">Copie et déplacement</string>
+    <string name="ch_terminados">Terminés</string>
+    <string name="n_preparando">Préparation…</string>
+    <string name="n_copiando">Copie</string>
+    <string name="n_moviendo">Déplacement</string>
+    <string name="n_borrando">Suppression</string>
+    <string name="n_comprimiendo">Compression</string>
+    <string name="n_extrayendo">Extraction</string>
+    <string name="n_pregunta">Existe déjà : %1$s. Ouvrez l\'appli pour choisir.</string>
+    <string name="n_hecho">Terminé.</string>
+    <string name="n_con_errores">Terminé avec %1$d erreur(s). Ouvrez l\'appli pour les voir.</string>
+    <string name="cancelar">Annuler</string>
+</resources>
