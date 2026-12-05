@@ -406,6 +406,8 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun sincronizar(id: String): Int {
             val x = Sincro.buscar(this@MainActivity, id) ?: return -1
+            // pulsar dos veces no la pone otra vez en cola: si ya está en marcha o esperando, se queda esa
+            if (Trabajos.lista.any { it.tipo == "sincro" && it.activo() && it.origenes == listOf(x.id) }) return -2
             pedirAvisosUnaVez()
             return Trabajos.nuevo(this@MainActivity, "sincro", listOf(x.id), x.destino, Ruta.nombre(x.origen)).id
         }

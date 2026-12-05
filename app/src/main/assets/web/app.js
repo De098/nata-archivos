@@ -214,13 +214,14 @@ function aviso(t) {
 let alCerrarDlg = null;
 function abrirDlg(html, alCerrar, clase) {
   $("dlg").className = "dlg" + (clase ? " " + clase : "");
+  delete $("dlg").dataset.trab;   // si no, la lista de transferencias pisa cualquier diálogo nuevo al avanzar la copia
   $("dlg").innerHTML = html; $("capa").hidden = false; alCerrarDlg = alCerrar || null;
   $("dlg").scrollTop = 0;
   ponerZoom();
 }
 function cerrarDlg() {
   if ($("capa").hidden) return;
-  $("capa").hidden = true; $("dlg").innerHTML = "";
+  $("capa").hidden = true; $("dlg").innerHTML = ""; delete $("dlg").dataset.trab;
   const f = alCerrarDlg; alCerrarDlg = null; if (f) f();
 }
 $("capa").addEventListener("click", e => { if (e.target === $("capa")) cerrarDlg(); });
@@ -1094,7 +1095,7 @@ function menuSincro(s) {
   if (!s) return;
   const nom = s.origen.split("/").pop();
   hoja(nom, [
-    { t: tr("sin_ahora"), ico: ICO.sincro, f: () => { Arc.sincronizar(s.id); } },
+    { t: tr("sin_ahora"), ico: ICO.sincro, f: () => { if (Arc.sincronizar(s.id) === -2) aviso(tr("sin_ya")); } },
     s.auto ? { t: tr("sin_pasar_mano"), ico: ICO.manoAuto, f: () => { Arc.guardarSincro(JSON.stringify({ id: s.id, auto: false })); cargarInicio(); pintar(); } }
       : { t: tr("sin_pasar_auto"), ico: ICO.manoAuto, f: () => { Arc.guardarSincro(JSON.stringify({ id: s.id, auto: true })); aviso(tr("sin_auto_nota")); cargarInicio(); pintar(); } },
     s.sinFotos ? { t: tr("sin_con_fotos"), ico: ICO.foto, f: () => { Arc.guardarSincro(JSON.stringify({ id: s.id, sinFotos: false })); cargarInicio(); pintar(); } }

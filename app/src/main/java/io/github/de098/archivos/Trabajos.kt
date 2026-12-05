@@ -81,7 +81,11 @@ object Trabajos {
     }
 
     fun cancelar(id: Int) {
-        lista.firstOrNull { it.id == id }?.let { it.cancelar = true; it.respuestas.offer("saltar" to false) }
+        lista.firstOrNull { it.id == id }?.let {
+            it.cancelar = true; it.respuestas.offer("saltar" to false)
+            // si aún estaba en cola, se queda cancelado ya (antes seguía «esperando turno» hasta que le tocaba)
+            synchronized(it) { if (it.estado == "espera") { it.estado = "cancelado"; it.fin = System.currentTimeMillis() } }
+        }
         avisar(true)
     }
 
@@ -102,7 +106,11 @@ object Trabajos {
     // ---------- el trabajo en sí ----------
 
     fun hacer(c: Context, t: Trabajo) {
-        t.estado = "marcha"; t.inicio = System.currentTimeMillis(); avisar(true)
+        synchronized(t) {
+            if (t.cancelar || t.estado != "espera") { if (t.estado == "espera") t.estado = "cancelado"; t.fin = System.currentTimeMillis(); avisar(true); return }
+            t.estado = "marcha"; t.inicio = System.currentTimeMillis()
+        }
+        avisar(true)
         try {
             when (t.tipo) {
                 "copiar", "mover" -> copiar(t, t.tipo == "mover")
