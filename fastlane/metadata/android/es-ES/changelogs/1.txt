@@ -1,0 +1,1 @@
+Primera versión: explorador del móvil y de servidores Samba (SMB 2 y 3).

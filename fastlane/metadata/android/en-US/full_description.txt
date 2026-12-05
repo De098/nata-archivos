@@ -1,0 +1,30 @@
+Nata Files is a simple, clear and free file manager for your phone and for your Samba servers (a Linux or Windows computer, a NAS, the router…).
+
+<b>Proper Samba</b>
+<ul>
+<li>SMB 2.0.2, 2.1, 3.0, 3.0.2 and 3.1.1, with encryption. Leave it on automatic or pick the version.</li>
+<li>See the server's shared folders, or go straight into yours.</li>
+<li>Find the servers at home with one button.</li>
+<li>Two addresses per server: the home one and another for when you're out (Tailscale, for example). Whichever answers is used.</li>
+<li>If the server is asleep, it wakes it up (Wake on LAN) and waits for it.</li>
+<li>Plays videos and music from the server in your player without downloading them first, and you can skip ahead.</li>
+<li>Edit server files with other apps: what they save goes straight to the server.</li>
+<li>Copies within the same server don't go through the phone.</li>
+<li>Thumbnails of photos, videos and music on the server too.</li>
+<li>Passwords stored encrypted with the Android keystore.</li>
+</ul>
+
+<b>Files on your phone</b>
+<ul>
+<li>Internal storage, SD card and USB, with free space.</li>
+<li>Copy, move, delete, rename, compress and extract ZIP, also between the phone and the server.</li>
+<li>Copies in the background with a progress bar; the phone doesn't sleep or drop the Wi-Fi halfway.</li>
+<li>If a file already exists, you choose: replace, skip or keep both.</li>
+<li>Search by name in every folder inside.</li>
+<li>Photo viewer (swipe and pinch) and text viewer that can also edit.</li>
+<li>“Share” from any app → “Save to…” a folder on the phone or on the server.</li>
+<li>Favourites, list or grid, sort by name, date, size or type.</li>
+<li>Light or dark theme and text size.</li>
+</ul>
+
+No ads, no tracking, and it never connects to anything that isn't yours.

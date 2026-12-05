@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- como la web (encendido.html), Recordatorios y el icono: tema claro, letra oscura con buen contraste -->
+    <color name="fondo">#F6F5F4</color>
+    <color name="tarjeta">#FFFFFF</color>
+    <color name="texto">#241F31</color>
+    <color name="suave">#6F6A78</color>
+    <color name="borde">#78858F</color>
+    <color name="linea">#E3E1E6</color>
+    <color name="verde">#26A269</color>
+    <color name="rojo">#C01C28</color>
+    <color name="azul">#3584E4</color>
+    <color name="acento">#29B6F6</color>
+    <color name="icono_fondo">#F2F5F8</color>
+</resources>

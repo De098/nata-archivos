@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- icono «Archivos» en una sola tinta (iconos temáticos de Android 13+): la carpeta con un hueco alrededor del círculo,
+     y el círculo relleno con la red calada (evenOdd), para que no salga un círculo liso -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:pivotX="54" android:pivotY="54" android:scaleX="0.85" android:scaleY="0.85">
+    <path android:pathData="M57.5,79 H29 A5,5 0 0 1 24,74 V30 A5,5 0 0 1 29,25 H45 L51,31 H79 A5,5 0 0 1 84,36 V55.5 M24,43 A5,5 0 0 1 29,38 H79 A5,5 0 0 1 84,43" android:strokeColor="#000000" android:strokeWidth="3.5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:fillType="evenOdd" android:fillColor="#000000"
+        android:pathData="M76,58 A16,16 0 1 1 75.99,58 Z
+                          M74.6,66.9 A3.2,3.2 0 1 1 77.4,66.9 V72.1 H82.5 A1.4,1.4 0 0 1 83.9,73.5 V77.9 A3.2,3.2 0 1 1 81.1,77.9 V74.9 H70.9 V77.9 A3.2,3.2 0 1 1 68.1,77.9 V73.5 A1.4,1.4 0 0 1 69.5,72.1 H74.6 Z"/>
+  </group>
+</vector>

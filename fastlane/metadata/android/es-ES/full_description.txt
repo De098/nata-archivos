@@ -1,0 +1,30 @@
+Nata Archivos es un explorador de archivos sencillo, claro y libre, para el móvil y para tus servidores Samba (un ordenador con Linux o Windows, un NAS, el router…).
+
+<b>Samba de verdad</b>
+<ul>
+<li>SMB 2.0.2, 2.1, 3.0, 3.0.2 y 3.1.1, con cifrado. Puedes dejarlo en automático o fijar la versión.</li>
+<li>Ve la lista de carpetas compartidas del servidor o entra directamente en la tuya.</li>
+<li>Busca los servidores de casa solo con un botón.</li>
+<li>Dos direcciones por servidor: la de casa y otra para fuera (por ejemplo Tailscale). Se usa la que responda.</li>
+<li>Si el servidor está dormido, lo despierta (Wake on LAN) y espera a que arranque.</li>
+<li>Abre vídeos y música del servidor en tu reproductor sin descargarlos antes, y se pueden adelantar.</li>
+<li>Edita archivos del servidor con otras apps: lo que guardan va directo al servidor.</li>
+<li>Copias dentro del mismo servidor sin pasar por el móvil.</li>
+<li>Miniaturas de fotos, vídeos y música también en el servidor.</li>
+<li>Contraseñas guardadas cifradas con el almacén de llaves de Android.</li>
+</ul>
+
+<b>Archivos del móvil</b>
+<ul>
+<li>Memoria interna, tarjeta SD y USB, con el espacio libre.</li>
+<li>Copiar, mover, borrar, cambiar nombre, comprimir y extraer ZIP, también entre el móvil y el servidor.</li>
+<li>Copias en segundo plano con barra de progreso; el móvil no se duerme ni suelta el wifi a mitad.</li>
+<li>Si un archivo ya existe, eliges: reemplazar, saltar o guardar los dos.</li>
+<li>Buscar por nombre en todas las carpetas de dentro.</li>
+<li>Visor de fotos (deslizar y pellizcar) y de texto, que también edita.</li>
+<li>«Compartir» desde cualquier app → «Guardar en…» una carpeta del móvil o del servidor.</li>
+<li>Favoritos, lista o cuadrícula, ordenar por nombre, fecha, tamaño o tipo.</li>
+<li>Tema claro u oscuro y tamaño de letra.</li>
+</ul>
+
+Sin anuncios, sin rastreo y sin conectarse a nada que no sea tuyo.
