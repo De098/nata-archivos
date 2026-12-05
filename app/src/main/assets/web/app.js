@@ -135,7 +135,7 @@ const G = "#78858F", CL = "#81D4FA", AZ = "#29B6F6";
 const ICO = {
   atras: '<svg viewBox="0 0 48 48" class="l" style="stroke-width:4"><path d="M37,24 H12 M23,13 L12,24 L23,35"/></svg>',
   cerrar: '<svg viewBox="0 0 24 24" class="l" style="stroke-width:2.4"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-  buscar: '<svg viewBox="0 0 24 24" class="l" style="stroke-width:2.4"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>',
+  buscar: '<svg viewBox="0 0 48 48" aria-hidden="true"><line x1="29" y1="29" x2="39" y2="39" stroke="#78858F" stroke-width="5" stroke-linecap="round"/><circle cx="21" cy="21" r="11" fill="#FFFFFF" stroke="#78858F" stroke-width="3.4"/><path d="M15.5,19 a6,6 0 0 1 5,-4.5" fill="none" stroke="#81D4FA" stroke-width="2.8" stroke-linecap="round"/></svg>',
   mas: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg>',
   ajustes: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38.6,20.4 L43.3,21.3 L43.3,26.7 L38.6,27.6 L36.9,31.7 L39.6,35.7 L35.7,39.6 L31.7,36.9 L27.6,38.6 L26.7,43.3 L21.3,43.3 L20.4,38.6 L16.3,36.9 L12.3,39.6 L8.4,35.7 L11.1,31.7 L9.4,27.6 L4.7,26.7 L4.7,21.3 L9.4,20.4 L11.1,16.3 L8.4,12.3 L12.3,8.4 L16.3,11.1 L20.4,9.4 L21.3,4.7 L26.7,4.7 L27.6,9.4 L31.7,11.1 L35.7,8.4 L39.6,12.3 L36.9,16.3 Z" fill="#FFFFFF" stroke="#78858F" stroke-width="3.2" stroke-linejoin="round"/><circle cx="24" cy="24" r="6" fill="none" stroke="#81D4FA" stroke-width="3.2"/></svg>',
   copiar: '<svg viewBox="0 0 24 24" class="l"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/></svg>',
