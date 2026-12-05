@@ -4,6 +4,18 @@
     <!-- Red: solo para hablar con los servidores Samba que tú añades (y buscarlos en la red de casa).
          Nada sale a internet ni a ningún servidor de nadie -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Para la hoja de compartir propia: ver qué apps reciben archivos -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND_MULTIPLE" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- ver y cambiar todos los archivos del móvil (Android 11+); en Android 10, los dos de abajo -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />

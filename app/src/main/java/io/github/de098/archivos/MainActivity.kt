@@ -68,6 +68,20 @@ class MainActivity : Activity() {
         js(o)
     }
 
+    /** El Intent de compartir esas rutas (uno o varios archivos), o null si no hay ninguna. */
+    private fun intentCompartir(rutas: String): Intent? {
+        val a = try { JSONArray(rutas) } catch (_: Exception) { return null }
+        val us = ArrayList<Uri>((0 until a.length()).map { Proveedor.uri(a.getString(it)) })
+        if (us.isEmpty()) return null
+        val tipos = (0 until a.length()).map { Proveedor.mime(Ruta.nombre(a.getString(it))) }.distinct()
+        val tipo = if (tipos.size == 1) tipos[0] else tipos.map { it.substringBefore('/') }.distinct().let { if (it.size == 1) "${it[0]}/*" else "*/*" }
+        val i = if (us.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, us[0])
+            else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, us)
+        i.setType(tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        i.clipData = ClipData.newUri(contentResolver, "archivos", us[0]).also { c -> us.drop(1).forEach { c.addItem(ClipData.Item(it)) } }
+        return i
+    }
+
     private inner class Puente {
         // ---------- inicio ----------
 
@@ -443,16 +457,45 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun compartir(rutas: String) = runOnUiThread {
-            val a = try { JSONArray(rutas) } catch (_: Exception) { return@runOnUiThread }
-            val us = ArrayList<Uri>((0 until a.length()).map { Proveedor.uri(a.getString(it)) })
-            if (us.isEmpty()) return@runOnUiThread
-            val tipos = (0 until a.length()).map { Proveedor.mime(Ruta.nombre(a.getString(it))) }.distinct()
-            val tipo = if (tipos.size == 1) tipos[0] else tipos.map { it.substringBefore('/') }.distinct().let { if (it.size == 1) "${it[0]}/*" else "*/*" }
-            val i = if (us.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, us[0])
-                else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, us)
-            i.setType(tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            i.clipData = ClipData.newUri(contentResolver, "archivos", us[0]).also { c -> us.drop(1).forEach { c.addItem(ClipData.Item(it)) } }
+            val i = intentCompartir(rutas) ?: return@runOnUiThread
             try { startActivity(Intent.createChooser(i, null)) } catch (_: Exception) {}
+        }
+
+        /** Las apps a las que se puede compartir esto, para la hoja propia (con el tema de la app, no la del sistema).
+         *  Contesta {lista: [{p, a, n, i}]}: paquete, actividad, nombre e icono (PNG en base64). Las usadas hace poco, primero. */
+        @JavascriptInterface
+        fun appsCompartir(p: Int, rutas: String) = enHilo("apps", p) { o ->
+            val i = intentCompartir(rutas) ?: throw java.io.IOException("error")
+            val pm = packageManager
+            val usadas = getSharedPreferences("archivos", MODE_PRIVATE).getString("compartir_usadas", "")!!.split('|').filter { it.isNotEmpty() }
+            val apps = pm.queryIntentActivities(i, 0).filter { it.activityInfo.packageName != packageName }
+                .map { Triple(it, it.activityInfo.packageName + "/" + it.activityInfo.name, it.loadLabel(pm).toString()) }
+                .distinctBy { it.second }
+                .sortedWith(compareBy({ usadas.indexOf(it.second).let { x -> if (x < 0) Int.MAX_VALUE else x } }, { it.third.lowercase() }))
+            val l = JSONArray()
+            for ((ri, clave, nombre) in apps) {
+                val png = try {
+                    val d = ri.loadIcon(pm); val t = 96
+                    val b = android.graphics.Bitmap.createBitmap(t, t, android.graphics.Bitmap.Config.ARGB_8888)
+                    d.setBounds(0, 0, t, t); d.draw(android.graphics.Canvas(b))
+                    val sal = java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, sal)
+                    android.util.Base64.encodeToString(sal.toByteArray(), android.util.Base64.NO_WRAP)
+                } catch (_: Exception) { "" }
+                l.put(JSONObject().put("p", ri.activityInfo.packageName).put("a", ri.activityInfo.name).put("n", nombre).put("i", png).put("k", clave))
+            }
+            o.put("lista", l)
+        }
+
+        /** Comparte con la app elegida en la hoja propia y la apunta como usada. */
+        @JavascriptInterface
+        fun compartirCon(rutas: String, paquete: String, actividad: String) = runOnUiThread {
+            val i = intentCompartir(rutas) ?: return@runOnUiThread
+            i.setClassName(paquete, actividad)
+            try { startActivity(i) } catch (_: Exception) { try { startActivity(Intent.createChooser(intentCompartir(rutas)!!, null)) } catch (_: Exception) {} }
+            val pr = getSharedPreferences("archivos", MODE_PRIVATE)
+            val clave = "$paquete/$actividad"
+            val l = listOf(clave) + pr.getString("compartir_usadas", "")!!.split('|').filter { it.isNotEmpty() && it != clave }
+            pr.edit().putString("compartir_usadas", l.take(8).joinToString("|")).apply()
         }
 
         /** «Subir aquí»: el selector de archivos de Android; lo elegido vuelve con {tipo: "subir", rutas}. */

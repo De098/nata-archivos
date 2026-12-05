@@ -28,11 +28,28 @@ object Papelera {
 
     private val cerrojo = Any()
 
-    /** Dónde va la papelera de r: la raíz de su disco del móvil o de su carpeta compartida. null = no tiene. */
-    fun raiz(r: String): String? = when {
-        Ruta.esSmb(r) -> Smb.partes(r).let { if (it.compartida.isEmpty()) null else "smb://${it.id}/${it.compartida}" }
-        Ruta.esLocal(r) -> volumen(Ruta.archivo(r))?.let { Ruta.local(it) }
-        else -> null
+    /** Dónde va la papelera de r: la raíz de su disco del móvil o de su carpeta compartida. null = no tiene.
+     *  Si r ya está dentro de una papelera, la raíz es donde está esa papelera. */
+    fun raiz(r: String): String? {
+        val t = r.trimEnd('/').split('/')
+        val k = t.indexOf(CARPETA)
+        if (k > 0) return t.subList(0, k).joinToString("/")
+        return candidatas(r).firstOrNull()
+    }
+
+    /** Sitios donde puede ir la papelera de r, por orden. En Samba, primero la raíz de la compartida; si ahí no se
+     *  puede (no hay permiso, o lo de dentro es otro disco montado y no se puede mover de uno a otro sin copiar),
+     *  la carpeta de primer nivel donde está r (p. ej. «discos/almacen» en un servidor que comparte varios discos). */
+    fun candidatas(r: String): List<String> = when {
+        Ruta.esSmb(r) -> Smb.partes(r).let { x ->
+            if (x.compartida.isEmpty()) emptyList() else {
+                val base = "smb://${x.id}/${x.compartida}"
+                val primera = r.removePrefix("$base/").trim('/').split('/')
+                if (primera.size >= 2 && primera[0].isNotEmpty()) listOf(base, Ruta.hijo(base, primera[0])) else listOf(base)
+            }
+        }
+        Ruta.esLocal(r) -> listOfNotNull(volumen(Ruta.archivo(r))?.let { Ruta.local(it) })
+        else -> emptyList()
     }
 
     private fun volumen(f: File): File? {
@@ -85,24 +102,33 @@ object Papelera {
         Origenes.de(r).escribir(r).use { it.write(a.toString().toByteArray(Charsets.UTF_8)) }
     }
 
-    /** Manda r a la papelera (moviéndolo, al momento). Si no se puede, IOException("papelera_mal"). */
-    fun mandar(r: String) {
-        val raiz = raiz(r) ?: throw IOException("papelera_mal")
+    /** Manda r a la papelera (moviéndolo, al momento) y devuelve la raíz de la papelera usada.
+     *  Si no se puede en ninguna, IOException("papelera_mal"). */
+    fun mandar(r: String): String {
         val o = Origenes.de(r)
         val e = o.info(r)
         synchronized(cerrojo) {
-            val dir = carpeta(raiz)
-            if (!o.existe(dir)) {
-                try { o.crearCarpeta(dir) } catch (_: Exception) { throw IOException("papelera_mal") }
-                if (Ruta.esLocal(dir)) try { File(Ruta.archivo(dir), ".nomedia").createNewFile() } catch (_: Exception) {}
+            for (raiz in candidatas(r)) {
+                val dir = carpeta(raiz)
+                val nueva = !o.existe(dir)
+                if (nueva) {
+                    try { o.crearCarpeta(dir) } catch (_: Exception) { continue }
+                    if (Ruta.esLocal(dir)) try { File(Ruta.archivo(dir), ".nomedia").createNewFile() } catch (_: Exception) {}
+                }
+                val id = "${System.currentTimeMillis()}-${(1000..9999).random()}"
+                if (!o.moverRapido(r, Ruta.hijo(dir, id))) {
+                    // no se pudo mover ahí: si la carpeta la acabamos de crear, fuera, para no dejar papeleras vacías
+                    if (nueva) try { if (o.listar(dir).isEmpty()) o.borrar(dir) } catch (_: Exception) {}
+                    continue
+                }
+                val l = leerIndice(raiz)
+                l.add(Item(id, e.nombre, r, System.currentTimeMillis(), e.carpeta, e.tam))
+                escribirIndice(raiz, l)
+                apuntar(raiz)
+                return raiz
             }
-            val id = "${System.currentTimeMillis()}-${(1000..9999).random()}"
-            if (!o.moverRapido(r, Ruta.hijo(dir, id))) throw IOException("papelera_mal")
-            val l = leerIndice(raiz)
-            l.add(Item(id, e.nombre, r, System.currentTimeMillis(), e.carpeta, e.tam))
-            escribirIndice(raiz, l)
-            apuntar(raiz)
         }
+        throw IOException("papelera_mal")
     }
 
     /** Lo que hay en esa papelera, más nuevo primero. Antes borra del todo lo que lleve más de 30 días. */

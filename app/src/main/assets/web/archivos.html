@@ -167,7 +167,7 @@ h2.sec .secb { margin-left: auto; min-height: 32px; padding: 0 10px; border: 0; 
 .abajo .botones { display: flex; gap: 10px; }
 .abajo .botones button { flex: 1 1 0; min-height: 46px; }
 /* hojas y ventanas que suben desde abajo */
-.capa { position: fixed; inset: 0; background: rgba(36, 31, 49, .4); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+.capa { position: fixed; inset: 0; background: rgba(36, 31, 49, .4); display: flex; align-items: flex-end; justify-content: center; z-index: 28; }
 .dlg { background: var(--fondo); width: 100%; max-width: 600px; max-height: 92vh; overflow-y: auto; border-radius: 20px 20px 0 0;
   border: 2px solid var(--borde); border-bottom: 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
 .dlg h2 { margin: 0 0 10px; font-size: 1.25rem; overflow-wrap: anywhere; }
@@ -207,6 +207,13 @@ h2.sec .secb { margin-left: auto; min-height: 32px; padding: 0 10px; border: 0; 
 .hoja .op.peligro svg { color: var(--rojo); }
 .hoja .op.este { background: var(--sel); color: var(--acento); }
 .hoja .sep { height: 1px; background: var(--linea); margin: 6px 0; }
+/* hoja de compartir propia: rejilla de apps */
+.hoja .apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-height: 55vh; overflow-y: auto; }
+.hoja .app { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; border-radius: 12px;
+  padding: 10px 2px; min-height: 0; font-size: .78rem; font-weight: 600; color: var(--texto); }
+.hoja .app img, .hoja .app .sinico { width: 44px; height: 44px; border-radius: 12px; }
+.hoja .app span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-align: center; line-height: 1.15; }
+.hoja .app:active { background: var(--sel); }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--linea); margin: 4px 0 10px; }
 .seg button { min-height: 42px; border: 0; border-radius: 9px; background: none; color: var(--suave); font-size: .9rem; padding: 0 4px; }
 .seg button.este { background: var(--tarjeta); color: var(--acento); box-shadow: 0 1px 4px rgba(0,0,0,.15); }

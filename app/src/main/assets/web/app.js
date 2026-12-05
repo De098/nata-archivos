@@ -233,6 +233,20 @@ function hoja(titulo, ops) {
   $("dlg").querySelectorAll(".op").forEach(b => b.onclick = () => { const o = ops[+b.dataset.i]; cerrarDlg(); o.f(); });
 }
 
+/** Compartir con una hoja propia (colores de la app) en vez de la del sistema; «Más» abre la del sistema. */
+function compartir(rutas) {
+  const j = JSON.stringify(rutas);
+  abrirDlg(`<h2>${esc(tr("compartir"))}</h2><p>${esc(tr("cargando"))}</p>`, null, "hoja");
+  pedir(p => Arc.appsCompartir(p, j), o => {
+    if ($("capa").hidden || !$("dlg").classList.contains("hoja")) return;
+    if (!o.ok || !o.lista.length) { cerrarDlg(); Arc.compartir(j); return; }
+    const apps = o.lista.map((a, i) => `<button class="app" data-i="${i}">${a.i ? `<img src="data:image/png;base64,${a.i}" alt="">` : '<span class="sinico"></span>'}<span>${esc(a.n)}</span></button>`).join("");
+    abrirDlg(`<h2>${esc(tr("compartir"))}</h2><div class="apps">${apps}</div><div class="sep"></div><button class="op" id="cmas">${ICO.mas}<span>${esc(tr("comp_mas"))}</span></button>`, null, "hoja");
+    $("dlg").querySelectorAll(".app").forEach(b => b.onclick = () => { const a = o.lista[+b.dataset.i]; cerrarDlg(); Arc.compartirCon(j, a.p, a.a); });
+    $("cmas").onclick = () => { cerrarDlg(); Arc.compartir(j); };
+  });
+}
+
 function confirmar(titulo, texto, si, f, peligro) {
   abrirDlg(`<h2>${esc(titulo)}</h2>${texto ? `<p>${esc(texto)}</p>` : ""}<div class="acciones"><button id="cno">${tr("cancelar")}</button><button id="csi" class="${peligro ? "peligro" : "primario"}">${esc(si)}</button></div>`);
   $("cno").onclick = cerrarDlg;
@@ -406,7 +420,7 @@ function pintarCab() {
     $("hsalir").onclick = () => { S.sel.clear(); pintar(); };
     $("hcopiar").onclick = () => ponerPorta("copiar", [...S.sel]);
     $("hmover").onclick = () => ponerPorta("mover", [...S.sel]);
-    if ($("hcomp")) $("hcomp").onclick = () => Arc.compartir(JSON.stringify([...S.sel]));
+    if ($("hcomp")) $("hcomp").onclick = () => compartir([...S.sel]);
     $("hborrar").onclick = () => pedirBorrar([...S.sel]);
     $("hmas").onclick = menuSeleccion;
     void uno;
@@ -734,7 +748,7 @@ function menuItem(e) {
   if (e.d) ops.push({ t: tr("abrir"), ico: ICO.abrir, f: () => abrirCarpeta(e.r) });
   else {
     ops.push({ t: tr("abrir_con"), ico: ICO.abrirCon, f: () => Arc.abrir(e.r, true) });
-    ops.push({ t: tr("compartir"), ico: ICO.compartir, f: () => Arc.compartir(JSON.stringify([e.r])) });
+    ops.push({ t: tr("compartir"), ico: ICO.compartir, f: () => compartir([e.r]) });
   }
   if (!raizSrv) {
     ops.push({ t: tr("copiar"), ico: ICO.copiar, f: () => ponerPorta("copiar", [e.r]) });
@@ -919,10 +933,18 @@ function pintarAbajo() {
     $("abajono").onclick = () => { S.porta = null; pintar(); };
     $("abajosi").onclick = () => {
       const origen = S.porta.rutas[0], destino = hijo(S.ruta, S.porta.nombres[0]);
-      S.porta = null;
-      let r = { ok: false }; try { r = JSON.parse(Arc.guardarSincro(JSON.stringify({ origen, destino, auto: true }))); } catch (e) {}
-      if (r.ok) { Arc.sincronizar(r.id); aviso(tr("sin_creada")); } else aviso(tr("e_error"));
-      pintar();
+      S.porta = null; pintar();
+      // antes de copiar nada: ¿fotos y vídeos también? (por defecto no, que ya los guarda Immich u otra app de fotos)
+      abrirDlg(`<h2>${esc(tr("sin_nueva_q"))}</h2><p>${esc(tr("sin_fotos_nota"))}</p>` +
+        `<label class="sw"><span class="swt">${esc(tr("sin_sin_fotos"))}</span><input type="checkbox" id="csinf" checked></label>` +
+        `<div class="acciones"><button id="cno">${tr("cancelar")}</button><button id="csi" class="primario">${tr("sin_aqui")}</button></div>`);
+      $("cno").onclick = cerrarDlg;
+      $("csi").onclick = () => {
+        const sinFotos = $("csinf").checked; cerrarDlg();
+        let r = { ok: false }; try { r = JSON.parse(Arc.guardarSincro(JSON.stringify({ origen, destino, auto: true, sinFotos }))); } catch (e) {}
+        if (r.ok) { Arc.sincronizar(r.id); aviso(tr("sin_creada")); } else aviso(tr("e_error"));
+        pintar();
+      };
     };
   } else if (S.porta) {
     a.hidden = false;
@@ -1338,7 +1360,7 @@ function vFin(e) {
 vzona.addEventListener("pointerup", vFin);
 vzona.addEventListener("pointercancel", vFin);
 $("vcerrar").onclick = cerrarVisor;
-$("vcomp").onclick = () => { const e = V.l[V.i]; if (e) Arc.compartir(JSON.stringify([e.r])); };
+$("vcomp").onclick = () => { const e = V.l[V.i]; if (e) compartir([e.r]); };
 $("vmas").onclick = () => {
   const e = V.l[V.i]; if (!e) return;
   hoja(e.n, [

@@ -256,8 +256,7 @@ object Trabajos {
             when {
                 Papelera.esDePapelera(r) && Ruta.nombre(Ruta.padre(r) ?: "") == Papelera.CARPETA -> Papelera.borrarDelTodo(r)
                 papelera && !Papelera.esDePapelera(r) && Papelera.raiz(r) != null -> {
-                    try { Papelera.mandar(r) } catch (x: Exception) { t.errorNombre = t.actual; throw x }
-                    Papelera.raiz(r)?.let { raices.add(it) }
+                    try { raices.add(Papelera.mandar(r)) } catch (x: Exception) { t.errorNombre = t.actual; throw x }
                 }
                 else -> Origenes.de(r).borrar(r)
             }
