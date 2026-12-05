@@ -1095,7 +1095,7 @@ function menuSincro(s) {
   if (!s) return;
   const nom = s.origen.split("/").pop();
   hoja(nom, [
-    { t: tr("sin_ahora"), ico: ICO.sincro, f: () => { if (Arc.sincronizar(s.id) === -2) aviso(tr("sin_ya")); } },
+    { t: tr("sin_ahora"), ico: ICO.sincro, f: () => { const r = Arc.sincronizar(s.id); aviso(tr(r === -2 ? "sin_ya" : r < 0 ? "e_error" : "sin_empieza", nom)); } },
     s.auto ? { t: tr("sin_pasar_mano"), ico: ICO.manoAuto, f: () => { Arc.guardarSincro(JSON.stringify({ id: s.id, auto: false })); cargarInicio(); pintar(); } }
       : { t: tr("sin_pasar_auto"), ico: ICO.manoAuto, f: () => { Arc.guardarSincro(JSON.stringify({ id: s.id, auto: true })); aviso(tr("sin_auto_nota")); cargarInicio(); pintar(); } },
     s.sinFotos ? { t: tr("sin_con_fotos"), ico: ICO.foto, f: () => { Arc.guardarSincro(JSON.stringify({ id: s.id, sinFotos: false })); cargarInicio(); pintar(); } }
@@ -1274,20 +1274,34 @@ function dlgServidor(c) {
 }
 
 // ---------------- visor de fotos ----------------
-const V = { abierto: false, l: [], i: 0, s: 1, tx: 0, ty: 0, w: 0, h: 0, nw: 0, nh: 0 };
+const V = { paso: 0, abierto: false, l: [], i: 0, s: 1, tx: 0, ty: 0, w: 0, h: 0, nw: 0, nh: 0 };
 const vimg = $("vimg"), vzona = $("vzona");
 $("vcerrar").innerHTML = ICO.atras; $("vcomp").innerHTML = ICO.compartir; $("vmas").innerHTML = ICO.mas;
 function abrirVisor(lista, r) {
   V.l = lista; V.i = Math.max(0, lista.findIndex(e => e.r === r)); V.abierto = true;
   $("visor").hidden = false; $("visor").classList.remove("limpio"); ponerZoom(); vMostrar();
 }
-function cerrarVisor() { V.abierto = false; $("visor").hidden = true; vimg.removeAttribute("src"); }
-function vMostrar() {
+function cerrarVisor() { V.abierto = false; V.paso++; $("visor").hidden = true; vimg.removeAttribute("src"); vimg.style.transition = ""; vimg.style.opacity = ""; }
+// entra = 1 (llega desde la derecha), -1 (desde la izquierda) o nada (sin animación)
+function vMostrar(entra) {
   const e = V.l[V.i]; if (!e) { cerrarVisor(); return; }
+  const paso = ++V.paso;
   $("vnombre").textContent = e.n; $("vcuenta").textContent = (V.i + 1) + " / " + V.l.length + " · " + tam(e.s);
-  $("vcarga").textContent = tr("cargando"); vimg.style.visibility = "hidden";
-  vimg.onload = () => { $("vcarga").textContent = ""; vimg.style.visibility = ""; vAjustar(); };
-  vimg.onerror = () => { $("vcarga").textContent = tr("e_no_se_ve"); };
+  // «Cargando» solo si tarda: con la foto ya precargada no parpadea
+  $("vcarga").textContent = ""; vimg.style.visibility = "hidden"; vimg.style.transition = "";
+  const tCarga = setTimeout(() => { if (paso === V.paso) $("vcarga").textContent = tr("cargando"); }, 250);
+  vimg.onload = () => {
+    if (paso !== V.paso) return;
+    clearTimeout(tCarga); $("vcarga").textContent = ""; vAjustar();
+    if (entra) {
+      // empieza un poco desplazada y transparente y se coloca en su sitio
+      vimg.style.opacity = "0"; vPoner(entra * Math.min(120, vzona.clientWidth * .3));
+      vimg.style.visibility = ""; void vimg.offsetWidth;
+      vimg.style.transition = "transform .2s cubic-bezier(.2,.7,.3,1), opacity .2s ease-out";
+      vimg.style.opacity = "1"; vPoner();
+    } else { vimg.style.opacity = "1"; vimg.style.visibility = ""; }
+  };
+  vimg.onerror = () => { if (paso !== V.paso) return; clearTimeout(tCarga); $("vcarga").textContent = tr("e_no_se_ve"); };
   vimg.src = "/ver?r=" + encodeURIComponent(e.r);
   for (const k of [V.i + 1, V.i - 1]) if (V.l[k]) { const im = new Image(); im.src = "/ver?r=" + encodeURIComponent(V.l[k].r); }
 }
@@ -1306,6 +1320,14 @@ function vLimitar() {
   V.tx = w <= zw ? (zw - w) / 2 : Math.min(0, Math.max(zw - w, V.tx));
   V.ty = h <= zh ? (zh - h) / 2 : Math.min(0, Math.max(zh - h, V.ty));
 }
+// la foto actual sale hacia un lado (siguiendo al dedo) y después entra la otra
+function vPasar(dir) {
+  const paso = ++V.paso;
+  vimg.style.transition = "transform .15s ease-in, opacity .15s ease-in";
+  vimg.style.opacity = "0"; vPoner(-dir * vzona.clientWidth * .6);
+  setTimeout(() => { if (paso !== V.paso) return; V.i += dir; vMostrar(dir); }, 150);
+}
+function vVolver() { vimg.style.transition = "transform .18s cubic-bezier(.2,.7,.3,1)"; vPoner(); }
 function vPoner(dx) { vimg.style.transform = `translate(${V.tx + (dx || 0)}px,${V.ty}px) scale(${V.s})`; }
 function vZoomEn(s, cx, cy) {
   const s0 = V.s; s = Math.min(8, Math.max(1, s));
@@ -1315,6 +1337,7 @@ const ptrs = new Map();
 let vg = null, ultimoToque = 0;
 vzona.addEventListener("pointerdown", e => {
   vzona.setPointerCapture(e.pointerId);
+  vimg.style.transition = "";
   const r = vzona.getBoundingClientRect();
   ptrs.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
   if (ptrs.size === 1) vg = { tipo: "uno", x0: e.clientX - r.left, y0: e.clientY - r.top, tx0: V.tx, ty0: V.ty, t0: Date.now(), movido: false };
@@ -1348,9 +1371,9 @@ function vFin(e) {
   if (!vg || vg.tipo !== "uno") { if (!ptrs.size) vg = null; return; }
   const dx = p.x - vg.x0;
   if (V.s <= 1.01 && vg.movido) {
-    if (dx < -60 && V.i < V.l.length - 1) { V.i++; vMostrar(); }
-    else if (dx > 60 && V.i > 0) { V.i--; vMostrar(); }
-    else vPoner();
+    if (dx < -60 && V.i < V.l.length - 1) vPasar(1);
+    else if (dx > 60 && V.i > 0) vPasar(-1);
+    else vVolver();
   } else if (!vg.movido && Date.now() - vg.t0 < 300) {
     const ahora = Date.now();
     if (ahora - ultimoToque < 320) { ultimoToque = 0; if (V.s > 1.01) { V.s = 1; vLimitar(); vPoner(); } else vZoomEn(2.5, p.x, p.y); }
