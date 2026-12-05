@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fondo del widget: color liso con esquinas redondeadas -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/w_fondo" />
+    <corners android:radius="20dp" />
+</shape>

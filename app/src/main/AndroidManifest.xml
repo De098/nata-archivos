@@ -14,8 +14,17 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 16+: la copia en curso sale con su % en la barra de arriba («actualización en directo») -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- la sincronización «al llegar a casa» sigue programada después de reiniciar el móvil -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- abrir un .apk lo instala (Android pregunta antes) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- para abrir los PDF directamente con Nata PDF, si está instalada -->
+    <queries>
+        <package android:name="io.github.de098.natapdf" />
+    </queries>
 
     <application
         android:label="@string/nombre"
@@ -59,5 +68,24 @@
             android:name=".ServicioTrabajos"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- sincronizar carpetas «al llegar a casa»: cada 15 minutos con wifi, si el servidor responde -->
+        <service
+            android:name=".ServicioSincro"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- widget: espacio libre de los discos de los servidores (lo último visto) -->
+        <receiver
+            android:name=".Widget"
+            android:label="@string/w_titulo"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_discos" />
+        </receiver>
     </application>
 </manifest>

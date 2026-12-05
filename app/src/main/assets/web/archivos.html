@@ -137,6 +137,28 @@ h2.sec svg { width: 18px; height: 18px; color: var(--acento); }
 .error .botones { display: flex; flex-wrap: wrap; gap: 8px; }
 .error .botones button { flex: 1 1 auto; }
 .res-busca { color: var(--suave); font-size: .85rem; margin: 4px 6px 8px; }
+/* filtro por tipo (sigue puesto al ir de carpeta en carpeta) y dónde buscar */
+.filtros { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 10px; }
+.filtros::-webkit-scrollbar { display: none; }
+.filtros button { flex: none; min-height: 38px; padding: 0 14px; border-radius: 19px; border: 2px solid var(--linea); font-size: .9rem; }
+.filtros button.este { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
+.filtros.alc button.este { background: var(--sel); color: var(--acento); border-color: var(--acento); }
+/* inicio: «Ver todos» a la derecha del título de una sección */
+h2.sec .secb { margin-left: auto; min-height: 32px; padding: 0 10px; border: 0; background: none; color: var(--acento);
+  font-size: .85rem; text-transform: none; letter-spacing: 0; }
+/* discos del servidor (lo último visto) */
+.discos { display: block; margin-top: 4px; }
+.disco { display: block; margin-top: 6px; }
+.disco .dt { display: flex; justify-content: space-between; gap: 8px; font-size: .82rem; color: var(--suave); }
+.disco .dt span:first-child { color: var(--texto); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.disco .dt span:last-child { flex: none; }
+.disco.llena .barra > div { background: var(--rojo); }
+.tarj .ttx small.visto { margin-top: 4px; font-size: .76rem; }
+/* papelera: un apartado por disco o carpeta compartida */
+.papsec { display: flex; align-items: center; gap: 8px; margin: 16px 4px 8px; }
+.papsec b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.papsec button { min-height: 38px; padding: 0 14px; }
+.papsec small { color: var(--suave); }
 /* barra de abajo: pegar aquí / guardar aquí */
 .abajo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; background: var(--tarjeta); border-top: 2px solid var(--acento);
   padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -3px 12px rgba(0,0,0,.12); }
@@ -305,6 +327,10 @@ label.sw { display: flex; align-items: center; margin: 12px 0 2px; min-height: 4
       <label class="sw"><span class="swt" data-t="aj_minisamba">Miniaturas en los servidores</span><input type="checkbox" id="ajminisamba"></label>
       <p class="anota" data-t="aj_minisamba_nota">Para ver fotos y vídeos del servidor en pequeño. Fuera de casa gastan datos.</p>
       <button type="button" class="acampo aboton" id="ajcache"><span data-t="aj_cache">Borrar miniaturas guardadas</span><em id="ajcachetam"></em></button>
+      <div id="ajpdffila" hidden>
+        <label class="sw"><span class="swt" data-t="aj_pdf">Abrir los PDF con Nata PDF</span><input type="checkbox" id="ajpdf"></label>
+        <p class="anota" data-t="aj_pdf_nota"></p>
+      </div>
     </div>
     <div class="agrupo afila-acerca">
       <button type="button" class="acampo aboton" id="ajacerca"><span class="aacerca-nom"><span class="aico"><svg viewBox="0 0 24 24" class="l" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></span><span data-t="aj_acerca">Acerca de</span></span><em></em></button>

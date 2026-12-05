@@ -29,13 +29,14 @@ const cfg = {
   ocultos: LS.get("ocultos", false),
   carpetasPrimero: LS.get("carpetasPrimero", true),
   miniSamba: LS.get("miniSamba", true),
+  pdfNata: LS.get("pdfNata", true),
 };
-function guardarCfg() { for (const k in cfg) LS.set(k, cfg[k]); try { Arc.ponerMiniSamba(cfg.miniSamba); } catch (e) {} }
-try { Arc.ponerMiniSamba(cfg.miniSamba); } catch (e) {}
+function guardarCfg() { for (const k in cfg) LS.set(k, cfg[k]); try { Arc.ponerMiniSamba(cfg.miniSamba); Arc.ponerPdfNata(cfg.pdfNata); } catch (e) {} }
+try { Arc.ponerMiniSamba(cfg.miniSamba); Arc.ponerPdfNata(cfg.pdfNata); } catch (e) {}
 
 // ---------------- estado ----------------
 const S = {
-  vista: "inicio",      // inicio | carpeta
+  vista: "inicio",      // inicio | carpeta | buscar (en todo) | recientes | papelera
   ruta: "",
   lista: [], vis: [],   // lo que llegó / lo que se ve (ordenado y filtrado)
   cargando: false, error: "", espacio: null, conectando: "",
@@ -48,6 +49,11 @@ const S = {
   scroll: {},
   subirA: "",
   despertando: null,    // {id, quedan}
+  filtro: "",           // tipo elegido (fotos, vídeos…): se queda puesto al ir de carpeta en carpeta
+  filtrosX: 0,          // dónde estaba desplazada la fila de filtros
+  alcance: ["movil"],   // dónde busca «Buscar en todo»: el móvil y/o servidores (por su id)
+  pap: null,            // papelera: {raices, datos: {raiz: {cargando | lista | error}}}
+  sincros: [], discos: {},
 };
 const pend = {};
 let np = 1;
@@ -110,6 +116,20 @@ const verEnVisor = e => !e.d && ["jpg", "jpeg", "png", "webp", "gif", "bmp", "av
 const verComoTexto = e => !e.d && (tipoDe(e) === "texto" || tipoDe(e) === "codigo" || e.n.startsWith(".") && !ext(e.n.slice(1)));
 const conMini = e => !e.d && ["imagen", "video", "audio", "apk"].includes(tipoDe(e)) && (e.r.startsWith("local:") || cfg.miniSamba) && !(tipoDe(e) === "apk" && !e.r.startsWith("local:"));
 const COL = new Intl.Collator(IDIOMA, { numeric: true, sensitivity: "base" });
+/** Filtros por tipo: qué tipos de arriba entran en cada uno. */
+const FILTROS = { fotos: ["imagen"], videos: ["video"], musica: ["audio"], docs: ["pdf", "doc", "hoja", "pres", "texto"], comprimidos: ["zip", "comprimido"], apk: ["apk"] };
+const extsFiltro = f => f ? FILTROS[f].flatMap(x => TIPOS[x].split(" ")) : [];
+const pasaFiltro = e => !S.filtro || e.d || FILTROS[S.filtro].includes(tipoDe(e));
+const MAXRES = 600;     // resultados de búsqueda que se pintan como mucho
+const RT = (() => { try { return new Intl.RelativeTimeFormat(IDIOMA, { numeric: "auto" }); } catch (e) { return null; } })();
+/** «hace 3 horas», «ayer»… */
+function hace(ms) {
+  const s = (Date.now() - ms) / 1000;
+  if (s < 60 || !RT) return tr("ahora_mismo");
+  if (s < 3600) return RT.format(-Math.round(s / 60), "minute");
+  if (s < 86400) return RT.format(-Math.round(s / 3600), "hour");
+  return RT.format(-Math.round(s / 86400), "day");
+}
 
 // ---------------- iconos ----------------
 const G = "#78858F", CL = "#81D4FA", AZ = "#29B6F6";
@@ -146,6 +166,11 @@ const ICO = {
   pegar: '<svg viewBox="0 0 24 24" class="l"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg>',
   red: '<svg viewBox="0 0 24 24" class="l"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5V12M5 16.5V12h14v4.5"/></svg>',
   movil: '<svg viewBox="0 0 24 24" class="l"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
+  sincro: '<svg viewBox="0 0 24 24" class="l"><path d="M19.5 9A8 8 0 0 0 5 7.5M4.5 15A8 8 0 0 0 19 16.5"/><path d="M5 3.5v4h4M19 20.5v-4h-4"/></svg>',
+  recuperar: '<svg viewBox="0 0 24 24" class="l"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  reloj: '<svg viewBox="0 0 24 24" class="l"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  papelera: '<svg viewBox="0 0 24 24" class="l" style="color:var(--acento)"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+  manoAuto: '<svg viewBox="0 0 24 24" class="l"><path d="M3 11l9-7 9 7M6 9.5V20h12V9.5"/></svg>',
 };
 const DOC = c => `<path d="M12,5 h17 l9,9 v26 a3,3 0 0 1 -3,3 h-23 a3,3 0 0 1 -3,-3 v-32 a3,3 0 0 1 3,-3 z" fill="#FFFFFF" stroke="${G}" stroke-width="2.6" stroke-linejoin="round"/><path d="M29,5 v7 a2,2 0 0 0 2,2 h7" fill="none" stroke="${G}" stroke-width="2.6" stroke-linejoin="round"/>${c || ""}`;
 const S48 = c => `<svg viewBox="0 0 48 48" aria-hidden="true">${c}</svg>`;
@@ -167,6 +192,7 @@ const ICOT = {
   servidor: S48(`<rect x="6" y="7" width="36" height="15" rx="4" fill="#FFFFFF" stroke="${G}" stroke-width="2.6"/><rect x="6" y="26" width="36" height="15" rx="4" fill="${CL}" stroke="${G}" stroke-width="2.6"/><circle cx="13" cy="14.5" r="2.4" fill="${AZ}"/><circle cx="13" cy="33.5" r="2.4" fill="#FFFFFF"/><path d="M21,14.5 h14 M21,33.5 h14" stroke="${G}" stroke-width="2.6" stroke-linecap="round"/>`),
   movil: S48(`<rect x="12" y="4" width="24" height="40" rx="5" fill="#FFFFFF" stroke="${G}" stroke-width="2.6"/><rect x="16" y="9" width="16" height="26" rx="2" fill="${CL}"/><path d="M21.5,39.5 h5" stroke="${G}" stroke-width="2.6" stroke-linecap="round"/>`),
   sd: S48(`<path d="M15,5 h17 l6,6 v29 a3,3 0 0 1 -3,3 h-20 a3,3 0 0 1 -3,-3 v-32 a3,3 0 0 1 3,-3z" fill="#FFFFFF" stroke="${G}" stroke-width="2.6" stroke-linejoin="round"/><path d="M18,9 v7 M23,9 v7 M28,9 v7" stroke="${AZ}" stroke-width="2.6" stroke-linecap="round"/><rect x="16" y="24" width="16" height="12" rx="2" fill="${CL}"/>`),
+  sincro: S48(`<rect x="5" y="5" width="38" height="38" rx="10" fill="#FFFFFF" stroke="${G}" stroke-width="2.6"/><path d="M34,19 a11,11 0 0 0 -19.5,-1.5 M14,29 a11,11 0 0 0 19.5,1.5" fill="none" stroke="${AZ}" stroke-width="3" stroke-linecap="round"/><path d="M14.5,12 v6 h6 M33.5,36 v-6 h-6" fill="none" stroke="${AZ}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`),
   fav: S48(`<path d="M24,6 l5.4,11 l12.1,1.8 l-8.8,8.5 l2.1,12 l-10.8,-5.7 l-10.8,5.7 l2.1,-12 l-8.8,-8.5 l12.1,-1.8z" fill="${CL}" stroke="${G}" stroke-width="2.6" stroke-linejoin="round"/>`),
 };
 const ATAJO_ICO = {
@@ -294,6 +320,10 @@ function cambiarFav(r) {
 function cargarInicio() {
   try { S.inicio = JSON.parse(Arc.inicio()); } catch (e) { S.inicio = { volumenes: [], atajos: [] }; }
   try { S.conexiones = JSON.parse(Arc.conexiones()); } catch (e) { S.conexiones = []; }
+  try { S.sincros = JSON.parse(Arc.sincros()); } catch (e) { S.sincros = []; }
+  try { S.discos = JSON.parse(Arc.discos()); } catch (e) { S.discos = {}; }
+  S.alcance = S.alcance.filter(a => a === "movil" || S.conexiones.some(c => c.id === a));
+  if (!S.alcance.length) S.alcance = ["movil"];
 }
 
 function irInicio() {
@@ -329,7 +359,12 @@ function abrirCarpeta(r, opc = {}) {
     else if (opc.silencio) window.scrollTo(0, y);
   });
 }
-const recargar = () => { if (S.vista === "carpeta") abrirCarpeta(S.ruta, { silencio: true }); else { cargarInicio(); pintar(); } };
+const recargar = () => {
+  if (S.vista === "carpeta") abrirCarpeta(S.ruta, { silencio: true });
+  else if (S.vista === "papelera") abrirPapelera(true);
+  else if (S.vista === "inicio") { cargarInicio(); pintar(); }
+  else pintar();
+};
 
 function subirNivel() {
   const p = padre(S.ruta);
@@ -378,18 +413,29 @@ function pintarCab() {
     return;
   }
   if (S.vista === "inicio") {
-    cab.innerHTML = `<h1><img src="/logo.svg" alt=""><span>${tr("app_corto")}</span></h1><button class="icono" id="hajus" aria-label="${tr("ajustes")}">${ICO.ajustes}</button>`;
+    cab.innerHTML = `<h1><img src="/logo.svg" alt=""><span>${tr("app_corto")}</span></h1><button class="icono" id="hbuscar" aria-label="${tr("buscar_todo")}">${ICO.buscar}</button><button class="icono" id="hajus" aria-label="${tr("ajustes")}">${ICO.ajustes}</button>`;
     $("hajus").onclick = abrirAjustes;
+    $("hbuscar").onclick = abrirBuscarTodo;
+    return;
+  }
+  if (S.vista === "recientes" || S.vista === "papelera") {
+    cab.innerHTML = `<button class="icono" id="hatras" aria-label="${tr("volver")}">${ICO.atras}</button><h1><span>${tr(S.vista)}</span></h1>` +
+      (S.vista === "recientes" && recientes.length ? `<button class="icono" id="hmas" aria-label="${tr("mas")}">${ICO.mas}</button>` : "") +
+      (S.vista === "papelera" ? `<button class="icono" id="hact" aria-label="${tr("actualizar")}">${ICO.actualizar}</button>` : "");
+    $("hatras").onclick = irInicio;
+    if ($("hmas")) $("hmas").onclick = () => hoja("", [{ t: tr("rec_vaciar"), ico: ICO.borrar, peligro: true, f: () => { recientes = []; LS.set("recientes", recientes); pintar(); } }]);
+    if ($("hact")) $("hact").onclick = () => abrirPapelera(true);
     return;
   }
   if (S.busca) {
-    cab.innerHTML = `<button class="icono" id="hatras" aria-label="${tr("volver")}">${ICO.atras}</button><input class="busq" id="hbusq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(tr("buscar_en", migas(S.ruta).slice(-1)[0].n))}" value="${esc(S.busca.texto)}">`;
-    $("hatras").onclick = () => { pararBusqueda(); pintar(); };
+    const ph = S.busca.global ? tr("buscar_ph") : tr("buscar_en", migas(S.ruta).slice(-1)[0].n);
+    cab.innerHTML = `<button class="icono" id="hatras" aria-label="${tr("volver")}">${ICO.atras}</button><input class="busq" id="hbusq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(ph)}" value="${esc(S.busca.texto)}">`;
+    $("hatras").onclick = () => { if (S.busca.global) irInicio(); else { pararBusqueda(); pintar(); } };
     const i = $("hbusq");
     let t = 0;
     i.oninput = () => { clearTimeout(t); t = setTimeout(() => buscar(i.value), 450); };
     i.onkeydown = e => { if (e.key === "Enter") { clearTimeout(t); buscar(i.value); i.blur(); } };
-    if (!S.busca.texto) setTimeout(() => i.focus(), 50);
+    if (!S.busca.texto && !S.filtro) setTimeout(() => i.focus(), 50);
     return;
   }
   const m = migas(S.ruta);
@@ -397,7 +443,7 @@ function pintarCab() {
     ${esRaizServidor(S.ruta) ? "" : `<button class="icono" id="hbuscar" aria-label="${tr("buscar")}">${ICO.buscar}</button>`}
     <button class="icono" id="hmas" aria-label="${tr("mas")}">${ICO.mas}</button>`;
   $("hatras").onclick = subirNivel;
-  if ($("hbuscar")) $("hbuscar").onclick = () => { S.busca = { texto: "", res: [], fin: true, vistas: 0, p: 0 }; S.sel.clear(); pintar(); };
+  if ($("hbuscar")) $("hbuscar").onclick = () => { S.busca = { texto: "", res: [], fin: true, vistas: 0, p: 0 }; S.sel.clear(); pintar(); if (S.filtro) buscar(""); };
   $("hmas").onclick = menuCarpeta;
 }
 
@@ -406,16 +452,31 @@ function pintarCuerpo() {
   document.body.classList.toggle("selm", S.sel.size > 0);
   document.body.classList.toggle("cuad", cfg.vista === "cuadricula" && S.vista === "carpeta");
   if (S.vista === "inicio") { c.innerHTML = htmlInicio(); enlazarInicio(); return; }
+  if (S.vista === "recientes") {
+    S.vis = recientes;
+    c.innerHTML = recientes.length ? '<div id="lista">' + recientes.map((e, i) => htmlItem(e, i, true)).join("") + "</div>" : `<p class="vacio">${tr("rec_vacio")}</p>`;
+    enlazarLista(); return;
+  }
+  if (S.vista === "papelera") { c.innerHTML = htmlPapelera(); enlazarPapelera(); return; }
   let h = "";
-  const m = migas(S.ruta);
-  h += '<div class="migas" id="migas">' + m.map((x, i) => (i ? "<i>›</i>" : "") + `<button data-r="${esc(x.r)}" class="${i === m.length - 1 ? "ultima" : ""}">${esc(x.n)}</button>`).join("") + "</div>";
-  if (S.busca && (S.busca.texto || S.busca.res.length)) {
+  if (S.busca && S.busca.global) h += htmlAlcance();
+  else {
+    const m = migas(S.ruta);
+    h += '<div class="migas" id="migas">' + m.map((x, i) => (i ? "<i>›</i>" : "") + `<button data-r="${esc(x.r)}" class="${i === m.length - 1 ? "ultima" : ""}">${esc(x.n)}</button>`).join("") + "</div>";
+  }
+  if (!esRaizServidor(S.ruta)) h += htmlFiltros();
+  if (S.busca && (S.busca.texto || S.busca.res.length || S.filtro || S.busca.global)) {
     const b = S.busca;
-    S.vis = b.res;
-    h += `<div class="res-busca">${b.fin ? tr("busca_fin", b.res.length) : tr("busca_va", b.res.length, b.vistas)}</div>`;
-    h += '<div id="lista">' + b.res.map((e, i) => htmlItem(e, i, true)).join("") + "</div>";
-    if (b.fin && !b.res.length) h += `<p class="vacio">${tr("busca_nada")}</p>`;
-    c.innerHTML = h; enlazarLista(); desplazarMigas(); return;
+    if (!b.texto && !S.filtro && !b.res.length) {
+      S.vis = [];
+      h += `<p class="vacio">${tr("busca_elige")}</p>`;
+    } else {
+      S.vis = b.res.slice(0, MAXRES);
+      h += `<div class="res-busca">${b.fin ? tr("busca_fin", b.res.length) : tr("busca_va", b.res.length, b.vistas)}${b.res.length > MAXRES ? " " + tr("busca_muchos", MAXRES) : ""}</div>`;
+      h += '<div id="lista">' + S.vis.map((e, i) => htmlItem(e, i, true)).join("") + "</div>";
+      if (b.fin && !b.res.length) h += `<p class="vacio">${tr(S.filtro && !b.texto ? "filtro_nada_busca" : "busca_nada")}</p>`;
+    }
+    c.innerHTML = h; enlazarLista(); desplazarMigas(); enlazarFiltros(); enlazarAlcance(); return;
   }
   if (S.espacio && !S.error) h += `<div class="espacio">${tr("libre_de", tam(S.espacio[0]), tam(S.espacio[1]))}</div>`;
   if (S.cargando && !S.lista.length) {
@@ -423,20 +484,51 @@ function pintarCuerpo() {
   } else if (S.error) {
     h += htmlError();
   } else {
-    S.vis = ordenar(S.lista.filter(e => cfg.ocultos || !e.h));
-    if (!S.vis.length) h += `<p class="vacio">${S.lista.length ? tr("vacia_ocultos", S.lista.length) : esRaizServidor(S.ruta) ? tr("sin_compartidas") : tr("vacia")}</p>`;
+    const visibles = S.lista.filter(e => cfg.ocultos || !e.h);
+    S.vis = ordenar(visibles.filter(pasaFiltro));
+    if (!S.vis.length) h += `<p class="vacio">${visibles.length ? tr("filtro_nada") : S.lista.length ? tr("vacia_ocultos", S.lista.length) : esRaizServidor(S.ruta) ? tr("sin_compartidas") : tr("vacia")}</p>`;
+    else if (S.filtro && !S.vis.some(e => !e.d)) h += `<p class="res-busca">${tr("filtro_dentro")}</p>`;
     h += '<div id="lista">' + S.vis.map((e, i) => htmlItem(e, i, false)).join("") + "</div>";
   }
   c.innerHTML = h;
-  enlazarLista(); enlazarError(); desplazarMigas();
+  enlazarLista(); enlazarError(); desplazarMigas(); enlazarFiltros();
+}
+
+// ---------------- filtros por tipo y dónde buscar ----------------
+function htmlFiltros() {
+  return '<div class="filtros" id="filtros">' + [["", tr("ft_todo")], ...Object.keys(FILTROS).map(k => [k, tr("ft_" + k)])]
+    .map(([k, x]) => `<button data-ft="${k}" class="${S.filtro === k ? "este" : ""}">${esc(x)}</button>`).join("") + "</div>";
+}
+function enlazarFiltros() {
+  const f = $("filtros"); if (!f) return;
+  f.scrollLeft = S.filtrosX; f.onscroll = () => { S.filtrosX = f.scrollLeft; };
+  f.querySelectorAll("[data-ft]").forEach(b => b.onclick = () => {
+    if (S.filtro === b.dataset.ft) return;
+    S.filtro = b.dataset.ft;
+    if (S.busca) buscar(S.busca.texto); else pintarCuerpo();
+  });
+}
+function htmlAlcance() {
+  const ops = [["movil", tr("este_movil")], ...S.conexiones.map(c => [c.id, c.nombre])];
+  return '<div class="filtros alc" id="alcance">' + ops.map(([k, x]) => `<button data-al="${esc(k)}" class="${S.alcance.includes(k) ? "este" : ""}">${esc(x)}</button>`).join("") + "</div>";
+}
+function enlazarAlcance() {
+  const a = $("alcance"); if (!a) return;
+  a.querySelectorAll("[data-al]").forEach(b => b.onclick = () => {
+    const k = b.dataset.al;
+    if (S.alcance.includes(k)) { if (S.alcance.length === 1) return; S.alcance = S.alcance.filter(x => x !== k); }
+    else S.alcance.push(k);
+    buscar(S.busca.texto);
+  });
 }
 
 function desplazarMigas() { const m = $("migas"); if (m) { m.scrollLeft = m.scrollWidth; m.querySelectorAll("button").forEach(b => b.onclick = () => { if (b.dataset.r !== S.ruta) abrirCarpeta(b.dataset.r); }); } }
 
-function htmlItem(e, i, conDonde) {
+function htmlItem(e, i, conDonde, subTxt) {
   const t = tipoDe(e);
   let sub;
-  if (conDonde) sub = esc(dondeTexto(padre(e.r) || e.r));
+  if (subTxt) sub = esc(subTxt);
+  else if (conDonde) sub = esc(dondeTexto(padre(e.r) || e.r));
   else if (e.d) sub = esRaizServidor(S.ruta) ? tr("compartida") : (e.f ? fecha(e.f) : tr("carpeta"));
   else if (cfg.vista === "cuadricula") sub = tam(e.s);   // en cuadrícula no cabe la fecha
   else sub = tam(e.s) + (e.f ? " · " + fecha(e.f) : "");
@@ -490,18 +582,45 @@ function htmlInicio() {
     }
     if (I.atajos.length) h += '<div class="atajos">' + I.atajos.map(a => `<button data-r="${esc(a.r)}">${ATAJO_ICO[a.clave] || ""}<span>${tr("at_" + a.clave)}</span></button>`).join("") + "</div>";
   }
+  if (recientes.length) {
+    h += `<h2 class="sec">${ICO.reloj}<span>${tr("recientes")}</span><button class="secb" id="irec">${tr("rec_todos")}</button></h2>`;
+    recientes.slice(0, 3).forEach((e, i) => {
+      h += `<div class="tarj" data-ri="${i}" role="button"><span class="tic">${ICOT[tipoDe(e)] || ICOT.otro}</span><span class="ttx"><b>${esc(e.n)}</b><small>${esc(dondeTexto(padre(e.r) || e.r))}</small></span></div>`;
+    });
+  }
   h += `<h2 class="sec">${ICO.red}<span>${tr("servidores")}</span></h2>`;
   if (!S.conexiones.length) h += `<p class="vacio" style="margin:6px 12px 12px">${tr("sin_servidores")}</p>`;
   for (const c of S.conexiones) {
     const desp = S.despertando && S.despertando.id === c.id;
     h += `<div class="tarj" data-c="${esc(c.id)}" role="button"><span class="tic">${ICOT.servidor}</span><span class="ttx"><b>${esc(c.nombre)}${c.conectado ? `<span class="chip on">${tr("conectado")}</span>` : ""}</b>` +
-      `<small>${desp ? tr("despertando", S.despertando.quedan) : esc(c.host + (c.compartida ? " › " + c.compartida : ""))}</small></span><button class="icono" data-cm="${esc(c.id)}" aria-label="${tr("mas")}">${ICO.mas}</button></div>`;
+      `<small>${desp ? tr("despertando", S.despertando.quedan) : esc(c.host + (c.compartida ? " › " + c.compartida : ""))}</small>${htmlDiscos(c)}</span><button class="icono" data-cm="${esc(c.id)}" aria-label="${tr("mas")}">${ICO.mas}</button></div>`;
+  }
+  if (S.sincros.length) {
+    h += `<h2 class="sec">${ICO.sincro}<span>${tr("sincronizar")}</span></h2>`;
+    for (const s of S.sincros) {
+      const est = s.error ? tr("sin_error", textoError(s.error)) : s.ultima ? tr("sin_ultima", fecha(s.ultima), s.copiados) : tr("sin_nunca");
+      h += `<div class="tarj" data-s="${esc(s.id)}" role="button"><span class="tic">${ICOT.sincro}</span><span class="ttx"><b>${esc(s.origen.split("/").pop())}</b>` +
+        `<small>→ ${esc(dondeTexto(s.destino))}</small><small>${esc((s.auto ? tr("sin_auto") : tr("sin_a_mano")) + " · " + est)}</small></span>` +
+        `<button class="icono" data-sm="${esc(s.id)}" aria-label="${tr("mas")}">${ICO.mas}</button></div>`;
+    }
   }
   if (favoritos.length) {
     h += `<h2 class="sec">${ICO.fav}<span>${tr("favoritos")}</span></h2>`;
     for (const f of favoritos) h += `<div class="tarj" data-f="${esc(f.r)}" role="button"><span class="tic">${ICOT.fav}</span><span class="ttx"><b>${esc(f.n)}</b><small>${esc(f.d || "")}</small></span><button class="icono" data-fm="${esc(f.r)}" aria-label="${tr("mas")}">${ICO.mas}</button></div>`;
   }
+  h += `<div class="atajos" style="margin-top:18px"><button id="ipap">${ICO.papelera}<span>${tr("papelera")}</span></button></div>`;
   return h;
+}
+
+/** Discos del servidor con lo último visto («visto hace 3 horas»). */
+function htmlDiscos(c) {
+  const ds = S.discos[c.id] || [];
+  if (!ds.length) return "";
+  const ultimo = Math.max(...ds.map(d => d.cuando));
+  return '<span class="discos">' + ds.map(d => {
+    const usado = d.total > 0 ? Math.round((1 - d.libre / d.total) * 100) : 0;
+    return `<span class="disco${usado >= 90 ? " llena" : ""}"><span class="dt"><span>${esc(d.n)}</span><span>${tr("libre_de", tam(d.libre), tam(d.total))}</span></span><span class="barra"><div style="width:${usado}%"></div></span></span>`;
+  }).join("") + `</span><small class="visto">${esc(tr("visto", hace(ultimo)))}</small>`;
 }
 function enlazarInicio() {
   const c = $("cuerpo");
@@ -510,6 +629,10 @@ function enlazarInicio() {
   c.querySelectorAll("[data-c]").forEach(b => b.onclick = e => { if (e.target.closest("[data-cm]")) return; const x = S.conexiones.find(k => k.id === b.dataset.c); if (x) abrirServidor(x); });
   c.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => menuServidor(S.conexiones.find(k => k.id === b.dataset.cm)));
   c.querySelectorAll("[data-f]").forEach(b => b.onclick = e => { if (e.target.closest("[data-fm]")) return; abrirCarpeta(b.dataset.f); });
+  c.querySelectorAll("[data-ri]").forEach(b => b.onclick = () => { const e = recientes[+b.dataset.ri]; if (e) abrirEntrada(e); });
+  c.querySelectorAll("[data-s]").forEach(b => b.onclick = () => menuSincro(S.sincros.find(s => s.id === b.dataset.s)));
+  if ($("irec")) $("irec").onclick = () => abrirVista("recientes");
+  if ($("ipap")) $("ipap").onclick = () => abrirPapelera();
   c.querySelectorAll("[data-fm]").forEach(b => b.onclick = () => {
     const r = b.dataset.fm, i = favoritos.findIndex(f => f.r === r);
     hoja(favoritos[i].n, [
@@ -526,6 +649,10 @@ function menuServidor(c) {
   if (c.compartida) ops.push({ t: tr("ver_compartidas"), ico: ICO.servidor, f: () => abrirCarpeta("smb://" + c.id + "/") });
   ops.push({ t: tr("cambiar"), ico: ICO.editar, f: () => dlgServidor(c) });
   if (c.mac) ops.push({ t: tr("despertar"), ico: ICO.despertar, f: () => despertar(c, false) });
+  ops.push({ t: tr("discos_act"), ico: ICO.actualizar, f: () => {
+    aviso(tr("conectando", c.nombre));
+    pedir(p => Arc.actualizarDiscos(p, c.id), o => { if (!o.ok) aviso(textoError(o.error)); else aviso(tr("discos_hecho")); cargarInicio(); if (S.vista === "inicio") pintar(); });
+  } });
   if (c.conectado) {
     ops.push({ t: tr("info_servidor"), ico: ICO.info, f: () => infoServidor(c) });
     ops.push({ t: tr("desconectar"), ico: ICO.desconectar, f: () => { Arc.desconectar(c.id); c.conectado = false; pintar(); } });
@@ -564,6 +691,7 @@ function enlazarLista() {
     if (lp && lp.hecho) { lp = null; return; }
     lp = null;
     const i = +it.dataset.i, en = S.vis[i]; if (!en) return;
+    if (S.vista === "papelera") { menuPapelera(en); return; }
     if (e.target.closest("button.mas")) { menuItem(en); return; }
     if (S.sel.size) { alternar(en); return; }
     abrirEntrada(en, i);
@@ -576,6 +704,7 @@ function pintarSeleccion() {
 }
 function alLargo(i) {
   const e = S.vis[i]; if (!e) return;
+  if (S.vista === "papelera") { menuPapelera(e); return; }
   if (esRaizServidor(S.ruta) && !S.busca) { menuItem(e); return; }
   alternar(e);
 }
@@ -583,7 +712,8 @@ function alLargo(i) {
 function abrirEntrada(e) {
   if (e.d) { abrirCarpeta(e.r); return; }
   if (S.recibir) { aviso(tr("recibir_elige")); return; }
-  if (verEnVisor(e)) { abrirVisor(S.vis.filter(verEnVisor), e.r); return; }
+  apuntarReciente(e);
+  if (verEnVisor(e)) { let l = S.vis.filter(verEnVisor); if (!l.some(x => x.r === e.r)) l = [e]; abrirVisor(l, e.r); return; }
   if (verComoTexto(e) && e.s <= 2 * 1024 * 1024) { abrirTexto(e); return; }
   if (ext(e.n) === "zip") {
     hoja(e.n, [
@@ -614,7 +744,9 @@ function menuItem(e) {
     if (ext(e.n) === "zip") ops.push({ t: tr("extraer_aqui"), ico: ICO.extraer, f: () => extraer(e) });
   }
   if (e.d) ops.push({ t: esFav(e.r) ? tr("fav_quitar") : tr("fav_poner"), ico: esFav(e.r) ? ICO.favSi : ICO.fav, f: () => cambiarFav(e.r) });
-  if (S.busca && !e.d) ops.push({ t: tr("ir_a_carpeta"), ico: ICO.abrir, f: () => abrirCarpeta(padre(e.r)) });
+  if (e.d && e.r.startsWith("local:") && S.conexiones.length) ops.push({ t: tr("sin_con"), ico: ICO.sincro, f: () => empezarSincro(e.r) });
+  if ((S.busca || S.vista === "recientes") && !e.d) ops.push({ t: tr("ir_a_carpeta"), ico: ICO.abrir, f: () => abrirCarpeta(padre(e.r)) });
+  if (S.vista === "recientes") ops.push({ t: tr("rec_quitar"), ico: ICO.cerrar, f: () => { recientes = recientes.filter(x => x.r !== e.r); LS.set("recientes", recientes); pintar(); } });
   ops.push({ t: tr("informacion"), ico: ICO.info, f: () => info([e.r]) });
   if (!raizSrv) ops.push("-", { t: tr("borrar"), ico: ICO.borrar, peligro: true, f: () => pedirBorrar([e.r]) });
   hoja(e.n, ops);
@@ -645,8 +777,10 @@ function menuCarpeta() {
     ops.push({ t: tr("subir_aqui"), ico: ICO.subir, f: subirAqui });
     if (S.vis.length) ops.push({ t: tr("sel_todo"), ico: ICO.todo, f: () => { S.vis.forEach(e => S.sel.add(e.r)); pintar(); } });
     ops.push({ t: esFav(r) ? tr("fav_quitar") : tr("fav_poner"), ico: esFav(r) ? ICO.favSi : ICO.fav, f: () => cambiarFav(r) });
+    if (r.startsWith("local:") && S.conexiones.length) ops.push({ t: tr("sin_con"), ico: ICO.sincro, f: () => empezarSincro(r) });
   }
   ops.push({ t: tr("actualizar"), ico: ICO.actualizar, f: () => abrirCarpeta(r, { silencio: true }) });
+  ops.push({ t: tr("papelera"), ico: ICO.borrar, f: () => abrirPapelera() });
   if (srv) {
     ops.push("-");
     if (srv.conectado) ops.push({ t: tr("info_servidor"), ico: ICO.info, f: () => infoServidor(srv) });
@@ -700,12 +834,22 @@ function renombrar(e) {
     });
   });
 }
-function pedirBorrar(rutas) {
+/** Borrar: a la papelera (se recupera durante 30 días) o, con el botón de la izquierda, del todo. despues: tras lanzarlo. */
+function pedirBorrar(rutas, despues) {
   const n = rutas.length, e = n === 1 ? entradaDe(rutas[0]) : null;
-  confirmar(n === 1 ? tr("borrar_q", e ? e.n : "") : tr("borrar_n_q", n), tr("borrar_txt"), tr("borrar"), () => {
-    Arc.trabajo("borrar", JSON.stringify(rutas), "");
-    S.sel.clear(); pintar();
-  }, true);
+  const titulo = n === 1 ? tr("borrar_q", e ? e.n : rutas[0].split("/").pop()) : tr("borrar_n_q", n);
+  const hacer = tipo => {
+    Arc.trabajo(tipo, JSON.stringify(rutas), "");
+    const fuera = new Set(rutas);
+    recientes = recientes.filter(x => !fuera.has(x.r)); LS.set("recientes", recientes);
+    S.sel.clear(); pintar(); if (despues) despues();
+  };
+  const aPapelera = rutas.every(r => !r.split("/").includes(".papelera") && (r.startsWith("local:") || r.startsWith("smb://") && partesSmb(r).trozos.length > 0));
+  if (!aPapelera) { confirmar(titulo, tr("borrar_txt_todo"), tr("borrar"), () => hacer("eliminar"), true); return; }
+  abrirDlg(`<h2>${esc(titulo)}</h2><p>${tr("borrar_txt")}</p><div class="acciones"><button class="izq" id="cdel">${tr("pap_del_todo")}</button><button id="cno">${tr("cancelar")}</button><button id="csi" class="peligro">${tr("borrar")}</button></div>`);
+  $("cno").onclick = cerrarDlg;
+  $("csi").onclick = () => { cerrarDlg(); hacer("borrar"); };
+  $("cdel").onclick = () => { cerrarDlg(); confirmar(titulo, tr("borrar_txt_todo"), tr("pap_del_todo"), () => hacer("eliminar"), true); };
 }
 function comprimir(rutas) {
   const e = entradaDe(rutas[0]);
@@ -768,6 +912,18 @@ function pintarAbajo() {
       S.recibir = null; pintar(); aviso(tr("guardando"));
       setTimeout(() => Arc.terminarRecibir(), 900);
     };
+  } else if (S.porta && S.porta.modo === "sincro") {
+    a.hidden = false;
+    $("abajotxt").textContent = tr("sin_porta", S.porta.nombres[0]);
+    $("abajosi").textContent = tr("sin_aqui"); $("abajosi").disabled = !(enCarpeta && S.ruta.startsWith("smb://"));
+    $("abajono").onclick = () => { S.porta = null; pintar(); };
+    $("abajosi").onclick = () => {
+      const origen = S.porta.rutas[0], destino = hijo(S.ruta, S.porta.nombres[0]);
+      S.porta = null;
+      let r = { ok: false }; try { r = JSON.parse(Arc.guardarSincro(JSON.stringify({ origen, destino, auto: true }))); } catch (e) {}
+      if (r.ok) { Arc.sincronizar(r.id); aviso(tr("sin_creada")); } else aviso(tr("e_error"));
+      pintar();
+    };
   } else if (S.porta) {
     a.hidden = false;
     const n = S.porta.rutas.length;
@@ -785,6 +941,7 @@ function pintarFab() {
   const abajo = !$("abajo").hidden;
   if (S.sel.size || abajo || S.busca) { f.hidden = true; return; }
   if (S.vista === "inicio") { f.hidden = false; f.innerHTML = `<span aria-hidden="true">＋ </span>${tr("anadir")}`; f.onclick = () => dlgServidor(null); return; }
+  if (S.vista !== "carpeta") { f.hidden = true; return; }
   if (esRaizServidor(S.ruta) || S.error) { f.hidden = true; return; }
   f.hidden = false; f.innerHTML = `<span aria-hidden="true">＋ </span>${tr("nuevo")}`;
   f.onclick = () => hoja("", [
@@ -795,21 +952,134 @@ function pintarFab() {
 }
 
 // ---------------- buscar ----------------
+/** Busca por nombre y/o por el tipo del filtro, en esta carpeta (y las de dentro) o, en «Buscar en todo», donde se elija. */
 function buscar(texto) {
-  if (!S.busca) return;
-  if (S.busca.p) Arc.parar(S.busca.p);
-  texto = texto.trim();
-  S.busca.texto = texto; S.busca.res = []; S.busca.vistas = 0; S.busca.fin = !texto;
-  if (!texto) { pintarCuerpo(); return; }
-  S.busca.fin = false;
   const b = S.busca;
-  b.p = pedir(p => Arc.buscar(p, S.ruta, texto, cfg.ocultos), o => {
+  if (!b) return;
+  if (b.p) { Arc.parar(b.p); delete pend[b.p]; b.p = 0; }
+  texto = (texto || "").trim();
+  b.texto = texto; b.res = []; b.vistas = 0; b.fin = true;
+  const rutas = rutasBusca();
+  if ((!texto && !S.filtro) || !rutas.length) { pintarCuerpo(); return; }
+  b.fin = false;
+  b.p = pedir(p => Arc.buscar(p, JSON.stringify(rutas), texto, cfg.ocultos, JSON.stringify(extsFiltro(S.filtro))), o => {
     if (S.busca !== b) return;
-    b.res.push(...o.lista); b.vistas = o.vistas;
+    b.res.push(...(o.lista || [])); b.vistas = o.vistas;
     if (o.fase === "fin") { b.fin = true; b.p = 0; }
+    else if (b.res.length >= 5000 && b.p) { Arc.parar(b.p); }   // ya es demasiado: que acabe
     pintarCuerpo();
   });
   pintarCuerpo();
+}
+function rutasBusca() {
+  if (!S.busca.global) return [S.ruta];
+  const r = [];
+  if (S.alcance.includes("movil")) for (const v of ((S.inicio && S.inicio.volumenes) || [])) r.push(v.r);
+  for (const c of S.conexiones) if (S.alcance.includes(c.id)) r.push("smb://" + c.id + "/" + (c.compartida || ""));
+  return r;
+}
+function abrirBuscarTodo() {
+  guardarScroll(); pararBusqueda();
+  S.vista = "buscar"; S.ruta = ""; S.sel.clear();
+  S.busca = { texto: "", res: [], fin: true, vistas: 0, p: 0, global: true };
+  pintar(); window.scrollTo(0, 0);
+  if (S.filtro) buscar("");
+}
+
+// ---------------- recientes ----------------
+let recientes = LS.get("recientes", []);
+function apuntarReciente(e) {
+  recientes = [{ r: e.r, n: e.n, s: e.s, f: e.f, d: false }, ...recientes.filter(x => x.r !== e.r)].slice(0, 40);
+  LS.set("recientes", recientes);
+}
+function abrirVista(v) { guardarScroll(); pararBusqueda(); S.vista = v; S.ruta = ""; S.sel.clear(); pintar(); window.scrollTo(0, 0); }
+
+// ---------------- papelera ----------------
+function abrirPapelera(silencio) {
+  if (!silencio) abrirVista("papelera");
+  let raices = []; try { raices = JSON.parse(Arc.papeleras()); } catch (e) {}
+  const pap = { raices, datos: {} };
+  for (const r of raices) pap.datos[r] = (S.pap && S.pap.datos[r] && silencio) ? S.pap.datos[r] : { cargando: true };
+  S.pap = pap;
+  if (S.vista === "papelera") pintarCuerpo();
+  pedir(p => Arc.papelera(p, JSON.stringify(raices)), o => {
+    if (S.pap !== pap || o.fase === "fin") return;
+    pap.datos[o.raiz] = o.ok ? { lista: o.lista } : { error: o.error };
+    if (S.vista === "papelera") { const y = window.scrollY; pintarCuerpo(); window.scrollTo(0, y); }
+  });
+}
+function nombrePapelera(raiz) {
+  if (raiz.startsWith("local:")) { const v = volumenDe(raiz); return v ? nombreVol(v) : raiz.slice(6); }
+  return dondeTexto(raiz);
+}
+function htmlPapelera() {
+  const P = S.pap || { raices: [], datos: {} };
+  let h = `<p class="res-busca">${tr("pap_nota")}</p>`;
+  S.vis = [];
+  let hay = false, cargando = false;
+  for (const r of P.raices) {
+    const d = P.datos[r] || {};
+    if (d.cargando) { cargando = true; continue; }
+    if (d.error) {
+      // los servidores apagados no estorban: una línea y ya
+      if (r.startsWith("smb://")) h += `<div class="papsec"><b>${esc(nombrePapelera(r))}</b><small>${esc(textoError(d.error))}</small></div>`;
+      continue;
+    }
+    if (!d.lista || !d.lista.length) continue;
+    hay = true;
+    h += `<div class="papsec"><b>${esc(nombrePapelera(r))}</b><button class="peligro" data-vac="${esc(r)}">${tr("pap_vaciar")}</button></div><div class="lista-pap">`;
+    for (const e of d.lista) {
+      const i = S.vis.length; S.vis.push(e);
+      const q = tr("pap_quedan", e.quedan);
+      h += htmlItem(e, i, false, q.charAt(0).toUpperCase() + q.slice(1) + " · " + tr("pap_de", dondeTexto(padre(e.o) || e.o)));
+    }
+    h += "</div>";
+  }
+  if (cargando) h += `<div class="cargando">${tr("cargando")}</div>`;
+  else if (!hay) h += `<p class="vacio">${tr("pap_vacia")}</p>`;
+  return `<div id="lista">${h}</div>`;
+}
+function enlazarPapelera() {
+  enlazarLista();
+  document.querySelectorAll("[data-vac]").forEach(b => b.onclick = ev => {
+    ev.stopPropagation();
+    const r = b.dataset.vac, n = nombrePapelera(r);
+    confirmar(tr("pap_vaciar_q", n), tr("pap_vaciar_txt"), tr("pap_vaciar"), () => {
+      Arc.trabajoNombrado("vaciar", JSON.stringify([r]), "", n);
+      S.pap.datos[r] = { lista: [] }; pintarCuerpo();
+    }, true);
+  });
+}
+function menuPapelera(e) {
+  const quitar = () => { const d = S.pap && S.pap.datos[e.raiz]; if (d && d.lista) d.lista = d.lista.filter(x => x.id !== e.id); pintarCuerpo(); };
+  hoja(e.n, [
+    { t: tr("pap_recuperar"), ico: ICO.recuperar, f: () => { Arc.trabajoNombrado("recuperar", JSON.stringify([e.r]), "", e.n); quitar(); } },
+    { t: tr("pap_ver_origen"), ico: ICO.abrir, f: () => abrirCarpeta(padre(e.o) || e.raiz) },
+    "-",
+    { t: tr("pap_del_todo"), ico: ICO.borrar, peligro: true, f: () => confirmar(tr("borrar_q", e.n), tr("borrar_txt_todo"), tr("pap_del_todo"), () => {
+      Arc.trabajoNombrado("eliminar", JSON.stringify([e.r]), "", e.n); quitar();
+    }, true) },
+  ]);
+}
+
+// ---------------- sincronizar ----------------
+function empezarSincro(r) {
+  S.porta = { modo: "sincro", rutas: [r], nombres: [r.split("/").pop()] };
+  S.sel.clear(); pintar();
+  aviso(tr("sin_porta_av"));
+}
+function menuSincro(s) {
+  if (!s) return;
+  const nom = s.origen.split("/").pop();
+  hoja(nom, [
+    { t: tr("sin_ahora"), ico: ICO.sincro, f: () => { Arc.sincronizar(s.id); } },
+    s.auto ? { t: tr("sin_pasar_mano"), ico: ICO.manoAuto, f: () => { Arc.guardarSincro(JSON.stringify({ id: s.id, auto: false })); cargarInicio(); pintar(); } }
+      : { t: tr("sin_pasar_auto"), ico: ICO.manoAuto, f: () => { Arc.guardarSincro(JSON.stringify({ id: s.id, auto: true })); aviso(tr("sin_auto_nota")); cargarInicio(); pintar(); } },
+    { t: tr("sin_abrir_movil"), ico: ICO.movil, f: () => abrirCarpeta(s.origen) },
+    { t: tr("sin_abrir_srv"), ico: ICO.servidor, f: () => abrirCarpeta(s.destino) },
+    "-",
+    { t: tr("sin_quitar"), ico: ICO.borrar, peligro: true, f: () => confirmar(tr("sin_quitar_q", nom), tr("sin_quitar_txt"), tr("sin_quitar"), () => { Arc.borrarSincro(s.id); cargarInicio(); pintar(); }, true) },
+  ]);
 }
 function pararBusqueda() { if (S.busca && S.busca.p) Arc.parar(S.busca.p); S.busca = null; }
 
@@ -835,6 +1105,7 @@ function terminado(t) {
   if (t.estado === "hecho") {
     if (t.tipo === "extraer") aviso(tr("t_extraido", t.primero));
     else if (t.tipo === "comprimir") aviso(tr("t_comprimido", t.resultado.split("/").pop()));
+    else if (t.tipo === "sincro" || t.tipo === "vaciar") aviso(tr("t_hecho_" + t.tipo, t.archivos));
     else aviso(tr("t_hecho_" + t.tipo, t.archivosTotal || t.n) + (t.saltados ? " " + tr("t_saltados", t.saltados) : ""));
   } else if (t.estado === "error") aviso(tr("t_error", textoError(t.error)) + (t.errorNombre ? " (" + t.errorNombre + ")" : ""));
   else if (t.estado === "cancelado") aviso(tr("t_cancelado"));
@@ -1072,10 +1343,9 @@ $("vmas").onclick = () => {
     { t: tr("abrir_con"), ico: ICO.abrirCon, f: () => Arc.abrir(e.r, true) },
     { t: tr("informacion"), ico: ICO.info, f: () => info([e.r]) },
     "-",
-    { t: tr("borrar"), ico: ICO.borrar, peligro: true, f: () => confirmar(tr("borrar_q", e.n), tr("borrar_txt"), tr("borrar"), () => {
-      Arc.trabajo("borrar", JSON.stringify([e.r]), "");
+    { t: tr("borrar"), ico: ICO.borrar, peligro: true, f: () => pedirBorrar([e.r], () => {
       V.l.splice(V.i, 1); if (V.i >= V.l.length) V.i = V.l.length - 1; vMostrar();
-    }, true) },
+    }) },
   ]);
 };
 
@@ -1119,6 +1389,8 @@ $("tcerrar").onclick = () => cerrarTexto(false);
 function abrirAjustes() {
   $("ajaspecto").innerHTML = Aspecto.html(tr); Aspecto.enlazar($("ajaspecto"));
   $("ajocultos").checked = cfg.ocultos; $("ajcarpetas").checked = cfg.carpetasPrimero; $("ajminisamba").checked = cfg.miniSamba;
+  let pdf = false; try { pdf = Arc.hayPdfNata(); } catch (e) {}
+  $("ajpdffila").hidden = !pdf; $("ajpdf").checked = cfg.pdfNata;
   let t = 0; try { t = Arc.tamCache(); } catch (e) {}
   $("ajcachetam").textContent = tam(t);
   $("ajustes").hidden = false; ponerZoom();
@@ -1126,6 +1398,7 @@ function abrirAjustes() {
 $("ajocultos").onchange = e => { cfg.ocultos = e.target.checked; guardarCfg(); };
 $("ajcarpetas").onchange = e => { cfg.carpetasPrimero = e.target.checked; guardarCfg(); };
 $("ajminisamba").onchange = e => { cfg.miniSamba = e.target.checked; guardarCfg(); };
+$("ajpdf").onchange = e => { cfg.pdfNata = e.target.checked; guardarCfg(); };
 $("ajcache").onclick = () => { Arc.borrarCache(); $("ajcachetam").textContent = tam(0); aviso(tr("cache_borrada")); };
 $("acerrar").onclick = () => { $("ajustes").hidden = true; pintar(); };
 $("ajustes").addEventListener("click", e => { if (e.target === $("ajustes")) { $("ajustes").hidden = true; pintar(); } });
@@ -1143,8 +1416,9 @@ window.atras = () => {
   if (!$("ajustes").hidden) { $("ajustes").hidden = true; pintar(); return true; }
   if (!$("vtexto").hidden) { cerrarTexto(false); return true; }
   if (V.abierto) { cerrarVisor(); return true; }
-  if (S.busca) { pararBusqueda(); pintar(); return true; }
   if (S.sel.size) { S.sel.clear(); pintar(); return true; }
+  if (S.busca) { if (S.busca.global) irInicio(); else { pararBusqueda(); pintar(); } return true; }
+  if (S.vista === "recientes" || S.vista === "papelera") { irInicio(); return true; }
   if (S.vista === "carpeta") { subirNivel(); return true; }
   return false;
 };

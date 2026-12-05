@@ -46,7 +46,10 @@ class MainActivity : Activity() {
         private const val HOST = "archivos.local"
         private const val PEDIR_SUBIR = 7
         private const val PEDIR_PERMISO = 8
+        private const val NATA_PDF = "io.github.de098.natapdf"
     }
+
+    private fun hayNataPdf(): Boolean = try { packageManager.getPackageInfo(NATA_PDF, 0); true } catch (_: Exception) { false }
 
     private lateinit var web: WebView
     /** Búsquedas y mediciones en marcha (por número de petición), para poder pararlas. */
@@ -133,7 +136,10 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun borrarConexion(id: String) { Smb.cerrar(id); Conexiones.borrar(this@MainActivity, id) }
+        fun borrarConexion(id: String) {
+            Smb.cerrar(id); Conexiones.borrar(this@MainActivity, id)
+            Papelera.olvidarServidor(this@MainActivity, id); Sincro.olvidarServidor(this@MainActivity, id); Discos.olvidar(this@MainActivity, id)
+        }
 
         @JavascriptInterface
         fun ordenarConexiones(ids: String) {
@@ -196,7 +202,10 @@ class MainActivity : Activity() {
             val a = JSONArray()
             Origenes.de(r).listar(r).forEach { a.put(it.json()) }
             o.put("r", r).put("lista", a)
-            if (!Ruta.esSmb(r) || Smb.partes(r).compartida.isNotEmpty()) Origenes.de(r).espacio(r)?.let { o.put("libre", it[0]).put("total", it[1]) }
+            if (!Ruta.esSmb(r) || Smb.partes(r).compartida.isNotEmpty()) Origenes.de(r).espacio(r)?.let {
+                o.put("libre", it[0]).put("total", it[1])
+                if (Ruta.esSmb(r)) Discos.anotar(this@MainActivity, r, it[0], it[1])
+            }
         }
 
         @JavascriptInterface
@@ -254,12 +263,19 @@ class MainActivity : Activity() {
             o.put("r", Origenes.de(r).renombrar(r, nombre.trim()))
         }
 
-        /** Busca por nombre en esta carpeta y todas las de dentro; manda los resultados a tandas. */
+        /**
+         * Busca por nombre (y/o por tipo: exts = extensiones que valen, vacío = todas) en esas carpetas y todas las de
+         * dentro; manda los resultados a tandas. Las papeleras no se miran.
+         */
         @JavascriptInterface
-        fun buscar(p: Int, r: String, texto: String, ocultos: Boolean) {
+        fun buscar(p: Int, rutas: String, texto: String, ocultos: Boolean, exts: String) {
             val stop = AtomicBoolean(false); parar[p] = stop
+            val raices = try { JSONArray(rutas).let { a -> (0 until a.length()).map { a.getString(it) } } } catch (_: Exception) { emptyList() }
+            val tipos = try { JSONArray(exts).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } } catch (_: Exception) { emptySet() }
             thread {
-                val q = Texto.plano(texto)
+                val q = Texto.plano(texto.trim())
+                fun vale(e: Entrada) = (q.isEmpty() || Texto.plano(e.nombre).contains(q)) &&
+                    (tipos.isEmpty() || !e.carpeta && e.nombre.substringAfterLast('.', "").lowercase() in tipos)
                 val tanda = JSONArray(); var ultimo = System.currentTimeMillis(); var vistas = 0
                 fun soltar(fin: Boolean) {
                     js(resp("busca", p).put("fase", if (fin) "fin" else "res").put("lista", JSONArray(tanda.toString())).put("vistas", vistas))
@@ -271,14 +287,14 @@ class MainActivity : Activity() {
                     val l = try { Origenes.de(c).listar(c) } catch (_: Exception) { return }
                     for (e in l) {
                         if (stop.get()) return
-                        if (e.oculto && !ocultos) continue
+                        if (e.oculto && !ocultos || e.nombre == Papelera.CARPETA) continue
                         vistas++
-                        if (Texto.plano(e.nombre).contains(q)) tanda.put(e.json())
+                        if (vale(e)) tanda.put(e.json())
                         if (System.currentTimeMillis() - ultimo > 300 && tanda.length() > 0) soltar(false)
                     }
-                    for (e in l) if (e.carpeta && (!e.oculto || ocultos)) ir(e.ruta, nivel + 1)
+                    for (e in l) if (e.carpeta && (!e.oculto || ocultos) && e.nombre != Papelera.CARPETA) ir(e.ruta, nivel + 1)
                 }
-                try { ir(r, 0) } finally { parar.remove(p); soltar(true) }
+                try { for (r in raices) { if (stop.get()) break; ir(r, 0) } } finally { parar.remove(p); soltar(true) }
             }
         }
 
@@ -311,8 +327,84 @@ class MainActivity : Activity() {
             return Trabajos.nuevo(this@MainActivity, tipo, l, destino).id
         }
 
+        /** Como trabajo(), con el nombre que se enseña (lo de la papelera tiene por nombre un número). */
+        @JavascriptInterface
+        fun trabajoNombrado(tipo: String, origenes: String, destino: String, nombre: String): Int {
+            val a = try { JSONArray(origenes) } catch (_: Exception) { return -1 }
+            val l = (0 until a.length()).map { a.getString(it) }
+            if (l.isEmpty()) return -1
+            pedirAvisosUnaVez()
+            return Trabajos.nuevo(this@MainActivity, tipo, l, destino, nombre).id
+        }
+
         @JavascriptInterface
         fun trabajos(): String = Trabajos.json()
+
+        // ---------- papelera ----------
+
+        /** Las papeleras que conoce la app: las usadas alguna vez y las de los discos del móvil. */
+        @JavascriptInterface
+        fun papeleras(): String {
+            val s = linkedSetOf<String>()
+            for ((_, dir, _) in volumenes()) s.add(Ruta.local(dir))
+            s.addAll(Papelera.conocidas(this@MainActivity))
+            val a = JSONArray(); s.forEach { a.put(it) }
+            return a.toString()
+        }
+
+        /** Lo de cada papelera; contesta una vez por papelera (fase «res») y al final «fin». */
+        @JavascriptInterface
+        fun papelera(p: Int, raices: String) = thread {
+            val a = try { JSONArray(raices) } catch (_: Exception) { JSONArray() }
+            for (i in 0 until a.length()) {
+                val raiz = a.getString(i)
+                val o = resp("papelera", p).put("fase", "res").put("raiz", raiz)
+                try {
+                    val l = JSONArray(); Papelera.listar(raiz).forEach { l.put(it.json(raiz)) }
+                    o.put("ok", true).put("lista", l)
+                } catch (e: Exception) {
+                    o.put("ok", false).put("error", e.message?.takeIf { m -> m.all { it.isLetter() || it == '_' } } ?: Smb.clave(e, "error"))
+                }
+                js(o)
+            }
+            js(resp("papelera", p).put("fase", "fin").put("ok", true))
+        }
+
+        // ---------- sincronizar ----------
+
+        @JavascriptInterface
+        fun sincros(): String { val a = JSONArray(); Sincro.lista(this@MainActivity).forEach { a.put(it.json()) }; return a.toString() }
+
+        /** Nueva o cambiada: {id?, origen, destino, auto}. Devuelve {ok, id}. */
+        @JavascriptInterface
+        fun guardarSincro(t: String): String = try {
+            val j = JSONObject(t)
+            val vieja = Sincro.buscar(this@MainActivity, j.optString("id"))
+            val x = vieja?.copy(auto = j.optBoolean("auto", vieja.auto)) ?: ParSincro.de(j)
+            if (!Ruta.esLocal(x.origen) || !Ruta.esSmb(x.destino)) throw java.io.IOException("error")
+            Sincro.guardar(this@MainActivity, x)
+            JSONObject().put("ok", true).put("id", x.id).toString()
+        } catch (_: Exception) { JSONObject().put("ok", false).put("error", "error").toString() }
+
+        @JavascriptInterface
+        fun borrarSincro(id: String) = Sincro.borrar(this@MainActivity, id)
+
+        /** «Sincronizar ahora»: va a la cola de trabajos, con su barra. */
+        @JavascriptInterface
+        fun sincronizar(id: String): Int {
+            val x = Sincro.buscar(this@MainActivity, id) ?: return -1
+            pedirAvisosUnaVez()
+            return Trabajos.nuevo(this@MainActivity, "sincro", listOf(x.id), x.destino, Ruta.nombre(x.origen)).id
+        }
+
+        // ---------- discos de los servidores ----------
+
+        @JavascriptInterface
+        fun discos(): String = Discos.json(this@MainActivity)
+
+        /** Pregunta ya el espacio de los discos de ese servidor. */
+        @JavascriptInterface
+        fun actualizarDiscos(p: Int, id: String) = enHilo("discos", p) { _ -> Discos.actualizar(this@MainActivity, id) }
 
         @JavascriptInterface
         fun cancelarTrabajo(id: Int) = Trabajos.cancelar(id)
@@ -340,6 +432,10 @@ class MainActivity : Activity() {
             val tipo = Proveedor.mime(Ruta.nombre(r))
             val i = Intent(Intent.ACTION_VIEW).setDataAndType(u, tipo)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            // los PDF, con Nata PDF si está y así se ha elegido en Ajustes (si no, la app de siempre o la lista)
+            if (!elegir && tipo == "application/pdf" && prefs().getBoolean("pdf_nata", true) && hayNataPdf()) {
+                try { startActivity(Intent(i).setPackage(NATA_PDF)); return@runOnUiThread } catch (_: Exception) {}
+            }
             try {
                 if (elegir) startActivity(Intent.createChooser(i, null)) else startActivity(i)
             } catch (_: Exception) {
@@ -394,6 +490,12 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun ponerMiniSamba(si: Boolean) = prefs().edit().putBoolean("mini_samba", si).apply()
+
+        @JavascriptInterface
+        fun ponerPdfNata(si: Boolean) = prefs().edit().putBoolean("pdf_nata", si).apply()
+
+        @JavascriptInterface
+        fun hayPdfNata(): Boolean = hayNataPdf()
 
         @JavascriptInterface
         fun tamCache(): Double = Miniaturas.tamCache(this@MainActivity).toDouble()
@@ -541,6 +643,9 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33)
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { atras() }
         Trabajos.oyente = { js(JSONObject().put("tipo", "trabajos")) }
+        Sincro.programar(this)
+        // lo que lleve más de 30 días en las papeleras del móvil se borra ya (las de los servidores, al usarlas)
+        thread { for ((_, dir, _) in volumenes()) try { Papelera.listar(Ruta.local(dir)) } catch (_: Exception) {} }
         val deHistorial = ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
         if (estado == null && !deHistorial) leerCompartido(intent)
         web.loadUrl("https://$HOST/")

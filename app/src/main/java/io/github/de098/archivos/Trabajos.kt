@@ -27,8 +27,9 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * Copiar, mover, borrar, comprimir y extraer, de uno en uno y en segundo plano (servicio con aviso fijo y barra de
- * progreso). Mientras dura, el móvil no se duerme ni apaga el wifi (si no, las copias largas a Samba se cortan).
+ * Copiar, mover, borrar (a la papelera o del todo), recuperar, comprimir, extraer y sincronizar, de uno en uno y en
+ * segundo plano (servicio con aviso fijo y barra de progreso; en Android 16+, también en la barra de arriba).
+ * Mientras dura, el móvil no se duerme ni apaga el wifi (si no, las copias largas a Samba se cortan).
  */
 class Trabajo(val id: Int, val tipo: String, val origenes: List<String>, val destino: String) {
     @Volatile var estado = "espera"          // espera, marcha, pregunta, hecho, error, cancelado
@@ -46,13 +47,14 @@ class Trabajo(val id: Int, val tipo: String, val origenes: List<String>, val des
     @Volatile var inicio = 0L
     @Volatile var fin = 0L
     @Volatile var resultado = ""             // ruta del zip o carpeta creada (para abrirla al acabar)
+    @Volatile var nombrePrimero: String? = null   // el nombre a enseñar si la ruta no lo dice (papelera, sincronizar)
     val respuestas = LinkedBlockingQueue<Pair<String, Boolean>>()
 
     fun json(): JSONObject = JSONObject().put("id", id).put("tipo", tipo).put("estado", estado).put("hechos", hechos)
         .put("total", total).put("archivos", archivos).put("archivosTotal", archivosTotal).put("actual", actual)
         .put("error", error).put("errorNombre", errorNombre).put("saltados", saltados).put("pregunta", pregunta)
         .put("destino", destino).put("inicio", inicio).put("fin", fin).put("n", origenes.size)
-        .put("primero", origenes.firstOrNull()?.let { Ruta.nombre(it) } ?: "").put("resultado", resultado)
+        .put("primero", nombrePrimero ?: origenes.firstOrNull()?.let { Ruta.nombre(it) } ?: "").put("resultado", resultado)
 
     fun activo() = estado == "espera" || estado == "marcha" || estado == "pregunta"
 }
@@ -66,8 +68,9 @@ object Trabajos {
     @Volatile var oyente: (() -> Unit)? = null
     @Volatile private var ultimoAviso = 0L
 
-    fun nuevo(c: Context, tipo: String, origenes: List<String>, destino: String): Trabajo {
+    fun nuevo(c: Context, tipo: String, origenes: List<String>, destino: String, nombre: String? = null): Trabajo {
         val t = Trabajo(siguiente.getAndIncrement(), tipo, origenes, destino)
+        t.nombrePrimero = nombre
         lista.add(t)
         // los terminados hace rato se quitan de la lista
         val ahora = System.currentTimeMillis()
@@ -103,9 +106,13 @@ object Trabajos {
         try {
             when (t.tipo) {
                 "copiar", "mover" -> copiar(t, t.tipo == "mover")
-                "borrar" -> borrar(t)
+                "borrar" -> borrar(t, papelera = true)
+                "eliminar" -> borrar(t, papelera = false)
+                "recuperar" -> recuperar(t)
+                "vaciar" -> vaciar(t)
                 "comprimir" -> comprimir(t)
                 "extraer" -> extraer(t)
+                "sincro" -> sincro(c, t)
             }
             t.estado = if (t.cancelar) "cancelado" else "hecho"
         } catch (_: Cancelado) {
@@ -239,14 +246,50 @@ object Trabajos {
         try { for (h in Origenes.de(e.ruta).listar(e.ruta)) saltarCuenta(t, h) } catch (_: Exception) {}
     }
 
-    private fun borrar(t: Trabajo) {
+    /** papelera = mandarlo a la papelera (si se puede); si no, o si ya está en una papelera, se borra del todo. */
+    private fun borrar(t: Trabajo, papelera: Boolean) {
         t.archivosTotal = t.origenes.size
+        val raices = mutableSetOf<String>()
         for (r in t.origenes) {
             parar(t)
             t.actual = Ruta.nombre(r); avisar()
-            Origenes.de(r).borrar(r)
+            when {
+                Papelera.esDePapelera(r) && Ruta.nombre(Ruta.padre(r) ?: "") == Papelera.CARPETA -> Papelera.borrarDelTodo(r)
+                papelera && !Papelera.esDePapelera(r) && Papelera.raiz(r) != null -> {
+                    try { Papelera.mandar(r) } catch (x: Exception) { t.errorNombre = t.actual; throw x }
+                    Papelera.raiz(r)?.let { raices.add(it) }
+                }
+                else -> Origenes.de(r).borrar(r)
+            }
             t.archivos++
         }
+        // de paso, lo que lleve más de 30 días en esas papeleras se borra ya
+        for (x in raices) try { Papelera.listar(x) } catch (_: Exception) {}
+    }
+
+    private fun recuperar(t: Trabajo) {
+        t.archivosTotal = t.origenes.size
+        var ultimo = ""
+        for (r in t.origenes) {
+            parar(t)
+            t.actual = t.nombrePrimero ?: ""; avisar()
+            ultimo = Papelera.recuperar(r)
+            t.archivos++
+        }
+        t.resultado = Ruta.padre(ultimo) ?: ""
+    }
+
+    private fun vaciar(t: Trabajo) {
+        for (raiz in t.origenes) Papelera.vaciar(raiz) { n -> parar(t); t.actual = n; t.archivos++; avisar() }
+    }
+
+    /** Sincronizar (a mano): origenes = [id de la sincronización]. */
+    private fun sincro(c: Context, t: Trabajo) {
+        val n = Sincro.ejecutar(c, t.origenes.first(), { actual, hechos, total, archivos, archivosTotal ->
+            t.actual = actual; t.hechos = hechos; t.total = total; t.archivos = archivos; t.archivosTotal = archivosTotal; avisar()
+        }, { t.cancelar })
+        t.archivos = n
+        t.resultado = t.destino
     }
 
     // ---------- ZIP ----------
@@ -400,10 +443,14 @@ class ServicioTrabajos : Service() {
     private fun abrirApp(): PendingIntent = PendingIntent.getActivity(this, 0,
         Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
 
-    private fun titulo(t: Trabajo): String = getString(when (t.tipo) {
-        "mover" -> R.string.n_moviendo; "borrar" -> R.string.n_borrando; "comprimir" -> R.string.n_comprimiendo
-        "extraer" -> R.string.n_extrayendo; else -> R.string.n_copiando
-    })
+    private fun titulo(t: Trabajo): String = when (t.tipo) {
+        "sincro" -> getString(R.string.s_sincronizando, t.nombrePrimero ?: "")
+        else -> getString(when (t.tipo) {
+            "mover" -> R.string.n_moviendo; "borrar" -> R.string.n_papelera; "eliminar", "vaciar" -> R.string.n_borrando
+            "recuperar" -> R.string.n_recuperando; "comprimir" -> R.string.n_comprimiendo; "extraer" -> R.string.n_extrayendo
+            else -> R.string.n_copiando
+        })
+    }
 
     private fun aviso(): Notification {
         val t = Trabajos.lista.firstOrNull { it.estado == "marcha" || it.estado == "pregunta" } ?: Trabajos.lista.firstOrNull { it.estado == "espera" }
@@ -414,9 +461,18 @@ class ServicioTrabajos : Service() {
         b.setContentTitle(titulo(t) + if (en > 1) " (+${en - 1})" else "")
         if (t.estado == "pregunta") b.setContentText(getString(R.string.n_pregunta, t.pregunta))
         else b.setContentText(t.actual)
-        if (t.total > 0) b.setProgress(1000, (t.hechos * 1000 / t.total).toInt().coerceIn(0, 1000), false)
-        else if (t.archivosTotal > 0) b.setProgress(t.archivosTotal, t.archivos, false)
-        else b.setProgress(0, 0, true)
+        val pct = when {
+            t.total > 0 -> (t.hechos * 100 / t.total).toInt().coerceIn(0, 100)
+            t.archivosTotal > 0 -> (t.archivos * 100 / t.archivosTotal).coerceIn(0, 100)
+            else -> -1
+        }
+        if (pct >= 0) b.setProgress(100, pct, false) else b.setProgress(0, 0, true)
+        // Android 16+: «actualización en directo», la copia sale como una pastilla con el % en la barra de arriba
+        if (Build.VERSION.SDK_INT >= 36) {
+            b.addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+            b.setStyle(Notification.ProgressStyle().setStyledByProgress(true).setProgressIndeterminate(pct < 0).setProgress(maxOf(0, pct)))
+            if (pct >= 0) b.setShortCriticalText("$pct %")
+        }
         val cancelar = PendingIntent.getService(this, t.id, Intent(this, ServicioTrabajos::class.java).setAction(CANCELAR).putExtra("id", t.id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         b.addAction(Notification.Action.Builder(null, getString(R.string.cancelar), cancelar).build())

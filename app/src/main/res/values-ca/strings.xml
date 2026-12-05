@@ -17,4 +17,21 @@
     <string name="n_hecho">Fet.</string>
     <string name="n_con_errores">Acabat amb %1$d error(s). Obre l\'app per veure\'ls.</string>
     <string name="cancelar">Cancel·la</string>
+    <string name="n_papelera">Enviant a la paperera</string>
+    <string name="n_recuperando">Recuperant</string>
+    <!-- sincronizar una carpeta del móvil con el servidor -->
+    <string name="s_titulo">Sincronitza</string>
+    <string name="s_sincronizando">Sincronitzant %1$s</string>
+    <plurals name="s_hecho">
+        <item quantity="one">%1$s: %2$d arxiu copiat al servidor.</item>
+        <item quantity="other">%1$s: %2$d arxius copiats al servidor.</item>
+    </plurals>
+    <!-- widget de los discos del servidor -->
+    <string name="w_titulo">Discos del servidor</string>
+    <string name="w_vacio">Obre carpetes del servidor a l\'app (o toca aquí amb el servidor engegat) per veure\'n l\'espai.</string>
+    <string name="w_libre">%1$s lliures de %2$s</string>
+    <string name="w_actualizando">Mirant el servidor…</string>
+    <string name="w_visto_ahora">Vist ara mateix</string>
+    <string name="w_visto">Vist %1$s</string>
+    <string name="w_descripcion">L\'espai lliure dels discos dels teus servidors, encara que estiguin apagats.</string>
 </resources>

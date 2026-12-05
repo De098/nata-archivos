@@ -19,6 +19,11 @@ import com.hierynomus.smbj.session.Session
 import com.hierynomus.smbj.share.DiskShare
 import com.rapid7.client.dcerpc.mssrvs.ServerService
 import com.rapid7.client.dcerpc.transport.SMBTransportFactories
+import com.hierynomus.msfscc.FileSystemInformationClass
+import com.hierynomus.msfscc.fileinformation.ShareInfo
+import com.hierynomus.mssmb2.messages.SMB2QueryInfoRequest
+import com.hierynomus.protocol.commons.buffer.Buffer
+import com.hierynomus.protocol.commons.buffer.Endian
 import java.io.FilterInputStream
 import java.io.FilterOutputStream
 import java.io.IOException
@@ -347,8 +352,17 @@ object Smb : Origen {
         }
     }
 
+    /** Espacio del disco donde está esa carpeta (Samba lo da por carpeta: una compartida puede tener discos montados dentro). */
     override fun espacio(r: String): LongArray? = try {
-        con(r) { s, _ -> s.shareInformation.let { longArrayOf(it.callerFreeSpace, it.totalSpace) } }
+        con(r) { s, q ->
+            if (q.camino.isEmpty()) s.shareInformation.let { longArrayOf(it.callerFreeSpace, it.totalSpace) }
+            else s.openDirectory(q.smb, EnumSet.of(AccessMask.FILE_READ_ATTRIBUTES), null, SMB2ShareAccess.ALL,
+                SMB2CreateDisposition.FILE_OPEN, null).use { d ->
+                val b = s.queryInfo(d.fileId, SMB2QueryInfoRequest.SMB2QueryInfoType.SMB2_0_INFO_FILESYSTEM, null, null,
+                    FileSystemInformationClass.FileFsFullSizeInformation).outputBuffer
+                ShareInfo.parseFsFullSizeInformation(Buffer.PlainBuffer(b, Endian.LE)).let { longArrayOf(it.callerFreeSpace, it.totalSpace) }
+            }
+        }
     } catch (_: Exception) { null }
 
     override fun ponerFecha(r: String, ms: Long) {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- widget de discos: colores lisos (HyperOS no respeta tintes en los widgets) -->
+    <color name="w_fondo">#FFFFFF</color>
+    <color name="w_texto">#241F31</color>
+    <color name="w_suave">#5E5966</color>
+    <color name="w_pista">#E3E1E6</color>
+    <color name="w_lleno">#C01C28</color>
+</resources>

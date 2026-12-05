@@ -17,4 +17,21 @@
     <string name="n_hecho">Feito.</string>
     <string name="n_con_errores">Terminado com %1$d erro(s). Abra a app para os ver.</string>
     <string name="cancelar">Cancelar</string>
+    <string name="n_papelera">A mover para a reciclagem</string>
+    <string name="n_recuperando">A recuperar</string>
+    <!-- sincronizar una carpeta del móvil con el servidor -->
+    <string name="s_titulo">Sincronizar</string>
+    <string name="s_sincronizando">A sincronizar %1$s</string>
+    <plurals name="s_hecho">
+        <item quantity="one">%1$s: %2$d ficheiro copiado para o servidor.</item>
+        <item quantity="other">%1$s: %2$d ficheiros copiados para o servidor.</item>
+    </plurals>
+    <!-- widget de los discos del servidor -->
+    <string name="w_titulo">Discos do servidor</string>
+    <string name="w_vacio">Abra pastas do servidor na app (ou toque aqui com o servidor ligado) para ver o espaço.</string>
+    <string name="w_libre">%1$s livres de %2$s</string>
+    <string name="w_actualizando">A consultar o servidor…</string>
+    <string name="w_visto_ahora">Visto agora mesmo</string>
+    <string name="w_visto">Visto %1$s</string>
+    <string name="w_descripcion">O espaço livre dos discos dos seus servidores, mesmo desligados.</string>
 </resources>
