@@ -33,5 +33,5 @@
     <string name="w_actualizando">Checking the server…</string>
     <string name="w_visto_ahora">Seen just now</string>
     <string name="w_visto">Seen %1$s</string>
-    <string name="w_descripcion">Free space on your servers' disks, even when they're off.</string>
+    <string name="w_descripcion">Free space on your servers\' disks, even when they\'re off.</string>
 </resources>
