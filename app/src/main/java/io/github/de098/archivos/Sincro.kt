@@ -35,14 +35,15 @@ data class ParSincro(
     val error: String = "",      // el último intento falló por esto
     val intento: Long = 0,       // último intento (bien o mal)
     val huella: String = "",     // cómo estaba la carpeta del móvil la última vez que terminó bien
+    val sinFotos: Boolean = false, // saltar fotos y vídeos (ya los guarda Immich u otra app de fotos): así no se duplican
 ) {
     fun json(): JSONObject = JSONObject().put("id", id).put("origen", origen).put("destino", destino).put("auto", auto)
-        .put("ultima", ultima).put("copiados", copiados).put("error", error).put("intento", intento).put("huella", huella)
+        .put("ultima", ultima).put("copiados", copiados).put("error", error).put("intento", intento).put("huella", huella).put("sinFotos", sinFotos)
 
     companion object {
         fun de(o: JSONObject) = ParSincro(o.optString("id").ifBlank { UUID.randomUUID().toString() }, o.getString("origen"),
             o.getString("destino"), o.optBoolean("auto", true), o.optLong("ultima"), o.optInt("copiados"), o.optString("error"),
-            o.optLong("intento"), o.optString("huella"))
+            o.optLong("intento"), o.optString("huella"), o.optBoolean("sinFotos"))
     }
 }
 
@@ -92,14 +93,17 @@ object Sincro {
             .build())
     }
 
+    /** ¿Es foto o vídeo? (los que se saltan con «sin fotos»). */
+    fun esFoto(n: String) = Miniaturas.ext(n).let { it in Miniaturas.IMAGEN || it in Miniaturas.VIDEO }
+
     /** Cómo está la carpeta del móvil: cuántos archivos, cuánto ocupan y el cambio más nuevo. Solo mira el móvil. */
-    fun huella(origen: String): String {
+    fun huella(origen: String, sinFotos: Boolean = false): String {
         var n = 0; var bytes = 0L; var ultimo = 0L
         fun ir(r: String, nivel: Int) {
             if (nivel > 40) return
             for (e in try { Local.listar(r) } catch (_: Exception) { return }) {
                 if (e.oculto) continue
-                if (e.carpeta) ir(e.ruta, nivel + 1) else { n++; bytes += e.tam; ultimo = maxOf(ultimo, e.fecha) }
+                if (e.carpeta) ir(e.ruta, nivel + 1) else if (sinFotos && esFoto(e.nombre)) continue else { n++; bytes += e.tam; ultimo = maxOf(ultimo, e.fecha) }
             }
         }
         ir(origen, 0)
@@ -121,7 +125,7 @@ object Sincro {
         fun comparar(loc: String, rem: String, nivel: Int) {
             if (parar() || nivel > 40) return
             avance(Ruta.nombre(loc), 0, 0, 0, 0)
-            val locales = Local.listar(loc).filter { !it.oculto }
+            val locales = Local.listar(loc).filter { !it.oculto && !(par.sinFotos && !it.carpeta && esFoto(it.nombre)) }
             if (locales.isEmpty()) return
             if (!od.existe(rem)) od.crearCarpeta(rem)
             val remotos = od.listar(rem).associateBy { it.nombre.lowercase() }
@@ -177,7 +181,7 @@ object Sincro {
         val par = buscar(c, id) ?: throw IOException("no_existe")
         if (!ocupado.compareAndSet(false, true)) throw IOException("sincro_ocupada")
         try {
-            val huella = huella(par.origen)
+            val huella = huella(par.origen, par.sinFotos)
             val n = try { hacer(par, avance, parar) } catch (x: Exception) {
                 val clave = x.message?.takeIf { m -> m.all { it.isLetter() || it == '_' } } ?: Smb.clave(x, "error")
                 buscar(c, id)?.let { guardar(c, it.copy(error = clave, intento = System.currentTimeMillis())) }
@@ -196,7 +200,7 @@ object Sincro {
     fun toca(c: Context, par: ParSincro): Boolean {
         if (!par.auto) return false
         val con = Conexiones.buscar(c, Smb.partes(par.destino).id) ?: return false
-        if (par.error.isEmpty() && par.huella.isNotEmpty() && huella(par.origen) == par.huella) return false
+        if (par.error.isEmpty() && par.huella.isNotEmpty() && huella(par.origen, par.sinFotos) == par.huella) return false
         return Smb.responde(con.host.trim(), con.puerto, 1500)
     }
 

@@ -170,6 +170,7 @@ const ICO = {
   reloj: '<svg viewBox="0 0 24 24" class="l"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   papelera: '<svg viewBox="0 0 24 24" class="l" style="color:var(--acento)"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
   manoAuto: '<svg viewBox="0 0 24 24" class="l"><path d="M3 11l9-7 9 7M6 9.5V20h12V9.5"/></svg>',
+  foto: '<svg viewBox="0 0 24 24" class="l"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="15.5" cy="9.5" r="1.6"/><path d="M3.5 17l5-5.5 4 4 2.5-2.5 5.5 5"/></svg>',
 };
 const DOC = c => `<path d="M12,5 h17 l9,9 v26 a3,3 0 0 1 -3,3 h-23 a3,3 0 0 1 -3,-3 v-32 a3,3 0 0 1 3,-3 z" fill="#FFFFFF" stroke="${G}" stroke-width="2.6" stroke-linejoin="round"/><path d="M29,5 v7 a2,2 0 0 0 2,2 h7" fill="none" stroke="${G}" stroke-width="2.6" stroke-linejoin="round"/>${c || ""}`;
 const S48 = c => `<svg viewBox="0 0 48 48" aria-hidden="true">${c}</svg>`;
@@ -599,7 +600,7 @@ function htmlInicio() {
     for (const s of S.sincros) {
       const est = s.error ? tr("sin_error", textoError(s.error)) : s.ultima ? tr("sin_ultima", fecha(s.ultima), s.copiados) : tr("sin_nunca");
       h += `<div class="tarj" data-s="${esc(s.id)}" role="button"><span class="tic">${ICOT.sincro}</span><span class="ttx"><b>${esc(s.origen.split("/").pop())}</b>` +
-        `<small>→ ${esc(dondeTexto(s.destino))}</small><small>${esc((s.auto ? tr("sin_auto") : tr("sin_a_mano")) + " · " + est)}</small></span>` +
+        `<small>→ ${esc(dondeTexto(s.destino))}</small><small>${esc((s.auto ? tr("sin_auto") : tr("sin_a_mano")) + (s.sinFotos ? " · " + tr("sin_sin_fotos_c") : "") + " · " + est)}</small></span>` +
         `<button class="icono" data-sm="${esc(s.id)}" aria-label="${tr("mas")}">${ICO.mas}</button></div>`;
     }
   }
@@ -1074,6 +1075,8 @@ function menuSincro(s) {
     { t: tr("sin_ahora"), ico: ICO.sincro, f: () => { Arc.sincronizar(s.id); } },
     s.auto ? { t: tr("sin_pasar_mano"), ico: ICO.manoAuto, f: () => { Arc.guardarSincro(JSON.stringify({ id: s.id, auto: false })); cargarInicio(); pintar(); } }
       : { t: tr("sin_pasar_auto"), ico: ICO.manoAuto, f: () => { Arc.guardarSincro(JSON.stringify({ id: s.id, auto: true })); aviso(tr("sin_auto_nota")); cargarInicio(); pintar(); } },
+    s.sinFotos ? { t: tr("sin_con_fotos"), ico: ICO.foto, f: () => { Arc.guardarSincro(JSON.stringify({ id: s.id, sinFotos: false })); cargarInicio(); pintar(); } }
+      : { t: tr("sin_sin_fotos"), ico: ICO.foto, f: () => { Arc.guardarSincro(JSON.stringify({ id: s.id, sinFotos: true })); aviso(tr("sin_fotos_nota")); cargarInicio(); pintar(); } },
     { t: tr("sin_abrir_movil"), ico: ICO.movil, f: () => abrirCarpeta(s.origen) },
     { t: tr("sin_abrir_srv"), ico: ICO.servidor, f: () => abrirCarpeta(s.destino) },
     "-",

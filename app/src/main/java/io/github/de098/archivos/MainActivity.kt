@@ -372,12 +372,14 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun sincros(): String { val a = JSONArray(); Sincro.lista(this@MainActivity).forEach { a.put(it.json()) }; return a.toString() }
 
-        /** Nueva o cambiada: {id?, origen, destino, auto}. Devuelve {ok, id}. */
+        /** Nueva o cambiada: {id?, origen, destino, auto, sinFotos}. Devuelve {ok, id}. */
         @JavascriptInterface
         fun guardarSincro(t: String): String = try {
             val j = JSONObject(t)
             val vieja = Sincro.buscar(this@MainActivity, j.optString("id"))
-            val x = vieja?.copy(auto = j.optBoolean("auto", vieja.auto)) ?: ParSincro.de(j)
+            // cambiar «sin fotos» borra la huella: la próxima vuelta vuelve a comparar todo
+            val x = vieja?.let { v -> val sf = j.optBoolean("sinFotos", v.sinFotos)
+                v.copy(auto = j.optBoolean("auto", v.auto), sinFotos = sf, huella = if (sf != v.sinFotos) "" else v.huella) } ?: ParSincro.de(j)
             if (!Ruta.esLocal(x.origen) || !Ruta.esSmb(x.destino)) throw java.io.IOException("error")
             Sincro.guardar(this@MainActivity, x)
             JSONObject().put("ok", true).put("id", x.id).toString()
