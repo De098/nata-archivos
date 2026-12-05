@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Android 16+: la copia en curso sale con su % en la barra de arriba («actualización en directo») -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- la sincronización «al llegar a casa» sigue programada después de reiniciar el móvil -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- abrir un .apk lo instala (Android pregunta antes) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -61,6 +63,12 @@
             android:name=".ServicioTrabajos"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- sincronizar carpetas «al llegar a casa»: cada 15 minutos con wifi, si el servidor responde -->
+        <service
+            android:name=".ServicioSincro"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- widget: espacio libre de los discos de los servidores (lo último visto) -->
         <receiver

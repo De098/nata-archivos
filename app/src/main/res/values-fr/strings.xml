@@ -19,6 +19,13 @@
     <string name="cancelar">Annuler</string>
     <string name="n_papelera">Mise à la corbeille</string>
     <string name="n_recuperando">Restauration</string>
+    <!-- sincronizar una carpeta del móvil con el servidor -->
+    <string name="s_titulo">Synchroniser</string>
+    <string name="s_sincronizando">Synchronisation de %1$s</string>
+    <plurals name="s_hecho">
+        <item quantity="one">%1$s : %2$d fichier copié sur le serveur.</item>
+        <item quantity="other">%1$s : %2$d fichiers copiés sur le serveur.</item>
+    </plurals>
     <!-- widget de los discos del servidor -->
     <string name="w_titulo">Disques du serveur</string>
     <string name="w_vacio">Ouvrez des dossiers du serveur dans l\'appli (ou touchez ici quand il est allumé) pour voir leur espace.</string>
