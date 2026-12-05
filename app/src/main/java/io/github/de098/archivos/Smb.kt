@@ -365,6 +365,24 @@ object Smb : Origen {
         }
     } catch (_: Exception) { null }
 
+    /** Nombre del volumen de una compartida («volume =» en Samba); vacío si no tiene o es el de la compartida. */
+    fun etiqueta(r: String): String = try {
+        con(r) { s, q ->
+            s.openDirectory("", EnumSet.of(AccessMask.FILE_READ_ATTRIBUTES), null, SMB2ShareAccess.ALL,
+                SMB2CreateDisposition.FILE_OPEN, null).use { d ->
+                val b = s.queryInfo(d.fileId, SMB2QueryInfoRequest.SMB2QueryInfoType.SMB2_0_INFO_FILESYSTEM, null, null,
+                    FileSystemInformationClass.FileFsVolumeInformation).outputBuffer
+                // FileFsVolumeInformation: fecha (8), serie (4), largo de la etiqueta (4), objetos (1), reservado (1), etiqueta UTF-16
+                if (b.size < 18) "" else {
+                    val largo = (b[12].toInt() and 0xff) or ((b[13].toInt() and 0xff) shl 8) or
+                        ((b[14].toInt() and 0xff) shl 16) or ((b[15].toInt() and 0xff) shl 24)
+                    val e = String(b, 18, largo.coerceIn(0, b.size - 18), Charsets.UTF_16LE).trim()
+                    if (e.equals(q.compartida, ignoreCase = true)) "" else e
+                }
+            }
+        }
+    } catch (_: Exception) { "" }
+
     override fun ponerFecha(r: String, ms: Long) {
         try {
             con(r) { s, q ->

@@ -47,12 +47,13 @@ object Discos {
 
     /** Apunta el espacio visto en la carpeta r de un servidor. */
     @Synchronized
-    fun anotar(c: Context, r: String, libre: Long, total: Long, pintar: Boolean = true) {
+    fun anotar(c: Context, r: String, libre: Long, total: Long, pintar: Boolean = true, etiqueta: String = "") {
         if (total <= 0 || !Ruta.esSmb(r)) return
         val p = Smb.partes(r)
         if (p.compartida.isEmpty()) return
         val nivel = if (p.camino.isEmpty()) 0 else p.camino.count { it == '/' } + 1
-        val nombre = if (p.camino.isEmpty()) p.compartida else p.camino.substringAfterLast('/')
+        // en la raíz de la compartida manda el nombre del volumen si el servidor lo da (p. ej. «Maxtor»)
+        val nombre = if (p.camino.isEmpty()) etiqueta.ifEmpty { p.compartida } else p.camino.substringAfterLast('/')
         val l = de(c, p.id).toMutableList()
         val i = l.indexOfFirst { it.total == total }
         val ahora = System.currentTimeMillis()
@@ -60,7 +61,8 @@ object Discos {
         else {
             val v = l[i]
             // el nombre es el de la carpeta menos honda donde se ha visto ese disco
-            l[i] = if (nivel < v.nivel) Disco(nombre, nivel, libre, total, ahora) else v.copy(libre = libre, cuando = ahora)
+            l[i] = if (nivel < v.nivel || (nivel == 0 && etiqueta.isNotEmpty())) Disco(nombre, nivel, libre, total, ahora)
+                else v.copy(libre = libre, cuando = ahora)
         }
         val a = JSONArray(); l.forEach { a.put(it.json()) }
         prefs(c).edit().putString("discos_${p.id}", a.toString()).putLong("discos_vistos_${p.id}", ahora).apply()
@@ -69,15 +71,28 @@ object Discos {
 
     fun olvidar(c: Context, id: String) { prefs(c).edit().remove("discos_$id").remove("discos_vistos_$id").apply(); Widget.pintarTodos(c) }
 
-    /** Pregunta al servidor el espacio de cada compartida y de sus carpetas de primer nivel. */
+    /**
+     * Pregunta al servidor el espacio de cada compartida y de sus carpetas de primer nivel.
+     * Los discos que ya no aparecen (quitados, o cuyo tamaño ha cambiado) se olvidan.
+     */
     fun actualizar(c: Context, id: String) {
         val raices = Smb.listar("smb://$id/").filter { !it.oculto }
+        val vistos = mutableSetOf<Long>()
+        var completo = true
         for (comp in raices) {
-            Smb.espacio(comp.ruta)?.let { anotar(c, comp.ruta, it[0], it[1], false) }
-            val subs = try { Smb.listar(comp.ruta).filter { it.carpeta && !it.oculto && it.nombre != Papelera.CARPETA } } catch (_: Exception) { emptyList() }
-            for (s in subs.take(30)) Smb.espacio(s.ruta)?.let { anotar(c, s.ruta, it[0], it[1], false) }
+            Smb.espacio(comp.ruta)?.let { anotar(c, comp.ruta, it[0], it[1], false, Smb.etiqueta(comp.ruta)); vistos += it[1] } ?: run { completo = false }
+            val subs = try { Smb.listar(comp.ruta).filter { it.carpeta && !it.oculto && it.nombre != Papelera.CARPETA } } catch (_: Exception) { completo = false; emptyList() }
+            for (s in subs.take(30)) Smb.espacio(s.ruta)?.let { anotar(c, s.ruta, it[0], it[1], false); vistos += it[1] } ?: run { completo = false }
         }
+        // solo se limpia si se ha podido mirar todo, para no perder discos por un fallo de red
+        if (completo && vistos.isNotEmpty()) quitarNoVistos(c, id, vistos)
         Widget.pintarTodos(c)
+    }
+
+    @Synchronized
+    private fun quitarNoVistos(c: Context, id: String, vistos: Set<Long>) {
+        val a = JSONArray(); de(c, id).filter { it.total in vistos }.forEach { a.put(it.json()) }
+        prefs(c).edit().putString("discos_$id", a.toString()).apply()
     }
 
     /** Los servidores que respondan y no se hayan mirado en las últimas horas. */
