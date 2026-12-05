@@ -180,7 +180,6 @@ const TEXTOS = {
     // discos del servidor
     visto: t => `visto ${t}`, ahora_mismo: "ahora mismo", discos_act: "Mirar el espacio de los discos", discos_hecho: "Espacio de los discos al día.",
     // PDF
-    aj_pdf: "Abrir los PDF con Nata PDF", aj_pdf_nota: "Si no, con tu app de PDF de siempre. «Abrir con…» deja elegir otra.",
   },
   en: {
     a_aspecto: "Appearance", a_tema: "Theme", a_auto: "Automatic", a_claro: "Light", a_oscuro: "Dark",
@@ -338,7 +337,6 @@ const TEXTOS = {
     sin_quitar_txt: "Nothing is deleted, on the phone or on the server.",
     e_sincro_ocupada: "A sync is already running.",
     visto: t => `seen ${t}`, ahora_mismo: "just now", discos_act: "Check the disks' space", discos_hecho: "Disk space up to date.",
-    aj_pdf: "Open PDFs with Nata PDF", aj_pdf_nota: "Otherwise, with your usual PDF app. “Open with…” lets you pick another.",
   },
   fr: {
     a_aspecto: "Apparence", a_tema: "Thème", a_auto: "Automatique", a_claro: "Clair", a_oscuro: "Sombre",
@@ -496,7 +494,6 @@ const TEXTOS = {
     sin_quitar_txt: "Rien n'est supprimé, ni sur le téléphone ni sur le serveur.",
     e_sincro_ocupada: "Une synchronisation est déjà en cours.",
     visto: t => `vu ${t}`, ahora_mismo: "à l'instant", discos_act: "Vérifier l'espace des disques", discos_hecho: "Espace des disques à jour.",
-    aj_pdf: "Ouvrir les PDF avec Nata PDF", aj_pdf_nota: "Sinon, avec votre appli PDF habituelle. « Ouvrir avec… » permet d'en choisir une autre.",
   },
   ca: {
     a_aspecto: "Aspecte", a_tema: "Tema", a_auto: "Automàtic", a_claro: "Clar", a_oscuro: "Fosc",
@@ -654,7 +651,6 @@ const TEXTOS = {
     sin_quitar_txt: "No s'esborra res, ni al mòbil ni al servidor.",
     e_sincro_ocupada: "Ja s'està sincronitzant.",
     visto: t => `vist ${t}`, ahora_mismo: "ara mateix", discos_act: "Mira l'espai dels discos", discos_hecho: "Espai dels discos al dia.",
-    aj_pdf: "Obre els PDF amb Nata PDF", aj_pdf_nota: "Si no, amb la teva app de PDF de sempre. «Obre amb…» et deixa triar-ne una altra.",
   },
   de: {
     a_aspecto: "Darstellung", a_tema: "Design", a_auto: "Automatisch", a_claro: "Hell", a_oscuro: "Dunkel",
@@ -812,7 +808,6 @@ const TEXTOS = {
     sin_quitar_txt: "Es wird nichts gelöscht, weder auf dem Handy noch auf dem Server.",
     e_sincro_ocupada: "Es wird schon synchronisiert.",
     visto: t => `gesehen ${t}`, ahora_mismo: "gerade eben", discos_act: "Platz der Festplatten prüfen", discos_hecho: "Platz der Festplatten aktuell.",
-    aj_pdf: "PDFs mit Nata PDF öffnen", aj_pdf_nota: "Sonst mit deiner üblichen PDF-App. Mit „Öffnen mit…“ kannst du eine andere wählen.",
   },
   it: {
     a_aspecto: "Aspetto", a_tema: "Tema", a_auto: "Automatico", a_claro: "Chiaro", a_oscuro: "Scuro",
@@ -970,7 +965,6 @@ const TEXTOS = {
     sin_quitar_txt: "Non si elimina niente, né sul telefono né sul server.",
     e_sincro_ocupada: "Una sincronizzazione è già in corso.",
     visto: t => `visto ${t}`, ahora_mismo: "proprio ora", discos_act: "Controlla lo spazio dei dischi", discos_hecho: "Spazio dei dischi aggiornato.",
-    aj_pdf: "Apri i PDF con Nata PDF", aj_pdf_nota: "Altrimenti con la tua solita app per PDF. «Apri con…» ti fa sceglierne un'altra.",
   },
   pt: {
     a_aspecto: "Aspeto", a_tema: "Tema", a_auto: "Automático", a_claro: "Claro", a_oscuro: "Escuro",
@@ -1128,7 +1122,6 @@ const TEXTOS = {
     sin_quitar_txt: "Não se apaga nada, nem no telemóvel nem no servidor.",
     e_sincro_ocupada: "Já está a sincronizar.",
     visto: t => `visto ${t}`, ahora_mismo: "agora mesmo", discos_act: "Ver o espaço dos discos", discos_hecho: "Espaço dos discos atualizado.",
-    aj_pdf: "Abrir os PDF com o Nata PDF", aj_pdf_nota: "Senão, com a sua app de PDF habitual. «Abrir com…» deixa escolher outra.",
   },
 };
 

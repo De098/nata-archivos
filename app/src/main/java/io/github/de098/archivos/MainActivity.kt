@@ -46,10 +46,7 @@ class MainActivity : Activity() {
         private const val HOST = "archivos.local"
         private const val PEDIR_SUBIR = 7
         private const val PEDIR_PERMISO = 8
-        private const val NATA_PDF = "io.github.de098.natapdf"
     }
-
-    private fun hayNataPdf(): Boolean = try { packageManager.getPackageInfo(NATA_PDF, 0); true } catch (_: Exception) { false }
 
     private lateinit var web: WebView
     /** Búsquedas y mediciones en marcha (por número de petición), para poder pararlas. */
@@ -432,10 +429,6 @@ class MainActivity : Activity() {
             val tipo = Proveedor.mime(Ruta.nombre(r))
             val i = Intent(Intent.ACTION_VIEW).setDataAndType(u, tipo)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            // los PDF, con Nata PDF si está y así se ha elegido en Ajustes (si no, la app de siempre o la lista)
-            if (!elegir && tipo == "application/pdf" && prefs().getBoolean("pdf_nata", true) && hayNataPdf()) {
-                try { startActivity(Intent(i).setPackage(NATA_PDF)); return@runOnUiThread } catch (_: Exception) {}
-            }
             try {
                 if (elegir) startActivity(Intent.createChooser(i, null)) else startActivity(i)
             } catch (_: Exception) {
@@ -490,12 +483,6 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun ponerMiniSamba(si: Boolean) = prefs().edit().putBoolean("mini_samba", si).apply()
-
-        @JavascriptInterface
-        fun ponerPdfNata(si: Boolean) = prefs().edit().putBoolean("pdf_nata", si).apply()
-
-        @JavascriptInterface
-        fun hayPdfNata(): Boolean = hayNataPdf()
 
         @JavascriptInterface
         fun tamCache(): Double = Miniaturas.tamCache(this@MainActivity).toDouble()

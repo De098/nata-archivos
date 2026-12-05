@@ -29,10 +29,9 @@ const cfg = {
   ocultos: LS.get("ocultos", false),
   carpetasPrimero: LS.get("carpetasPrimero", true),
   miniSamba: LS.get("miniSamba", true),
-  pdfNata: LS.get("pdfNata", true),
 };
-function guardarCfg() { for (const k in cfg) LS.set(k, cfg[k]); try { Arc.ponerMiniSamba(cfg.miniSamba); Arc.ponerPdfNata(cfg.pdfNata); } catch (e) {} }
-try { Arc.ponerMiniSamba(cfg.miniSamba); Arc.ponerPdfNata(cfg.pdfNata); } catch (e) {}
+function guardarCfg() { for (const k in cfg) LS.set(k, cfg[k]); try { Arc.ponerMiniSamba(cfg.miniSamba); } catch (e) {} }
+try { Arc.ponerMiniSamba(cfg.miniSamba); } catch (e) {}
 
 // ---------------- estado ----------------
 const S = {
@@ -1389,8 +1388,6 @@ $("tcerrar").onclick = () => cerrarTexto(false);
 function abrirAjustes() {
   $("ajaspecto").innerHTML = Aspecto.html(tr); Aspecto.enlazar($("ajaspecto"));
   $("ajocultos").checked = cfg.ocultos; $("ajcarpetas").checked = cfg.carpetasPrimero; $("ajminisamba").checked = cfg.miniSamba;
-  let pdf = false; try { pdf = Arc.hayPdfNata(); } catch (e) {}
-  $("ajpdffila").hidden = !pdf; $("ajpdf").checked = cfg.pdfNata;
   let t = 0; try { t = Arc.tamCache(); } catch (e) {}
   $("ajcachetam").textContent = tam(t);
   $("ajustes").hidden = false; ponerZoom();
@@ -1398,7 +1395,6 @@ function abrirAjustes() {
 $("ajocultos").onchange = e => { cfg.ocultos = e.target.checked; guardarCfg(); };
 $("ajcarpetas").onchange = e => { cfg.carpetasPrimero = e.target.checked; guardarCfg(); };
 $("ajminisamba").onchange = e => { cfg.miniSamba = e.target.checked; guardarCfg(); };
-$("ajpdf").onchange = e => { cfg.pdfNata = e.target.checked; guardarCfg(); };
 $("ajcache").onclick = () => { Arc.borrarCache(); $("ajcachetam").textContent = tam(0); aviso(tr("cache_borrada")); };
 $("acerrar").onclick = () => { $("ajustes").hidden = true; pintar(); };
 $("ajustes").addEventListener("click", e => { if (e.target === $("ajustes")) { $("ajustes").hidden = true; pintar(); } });

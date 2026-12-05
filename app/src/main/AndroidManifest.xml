@@ -21,11 +21,6 @@
     <!-- abrir un .apk lo instala (Android pregunta antes) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <!-- para abrir los PDF directamente con Nata PDF, si está instalada -->
-    <queries>
-        <package android:name="io.github.de098.natapdf" />
-    </queries>
-
     <application
         android:label="@string/nombre"
         android:icon="@mipmap/ic_launcher"
