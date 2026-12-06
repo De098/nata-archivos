@@ -1,0 +1,1 @@
+Acordar o servidor: a contagem decrescente desce segundo a segundo e «não responde» já não aparece a meio da espera. Os ícones da barra de seleção (copiar, mover, apagar…) no azul da app.

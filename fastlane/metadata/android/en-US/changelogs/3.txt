@@ -1,0 +1,1 @@
+Waking the server: the countdown now ticks down second by second, and "not responding" no longer pops up halfway through the wait. Selection bar icons (copy, move, delete…) now use the app's blue.

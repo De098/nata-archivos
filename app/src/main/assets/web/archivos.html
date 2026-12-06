@@ -49,6 +49,9 @@ svg.l { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round
 .cab h1 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cab h1 img { width: 34px; height: 34px; margin-right: 10px; flex: none; }
 .cab.selmodo { background: var(--sel); margin: 0 -14px; padding-left: 10px; padding-right: 10px; }
+/* barra de selección: iconos de línea en el azul de la app, como los del inicio (Descargas, Cámara…) */
+.cab.selmodo button.icono { color: var(--acento); }
+.cab.selmodo button.icono:active { background: var(--tarjeta); }
 .cab input.busq { flex: 1; min-width: 0; font: inherit; color: var(--texto); background: var(--tarjeta); border: 2px solid var(--acento);
   border-radius: 23px; min-height: 46px; padding: 0 16px; }
 .cab input.busq:focus { outline: none; }

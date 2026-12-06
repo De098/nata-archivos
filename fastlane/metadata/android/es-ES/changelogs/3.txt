@@ -1,0 +1,1 @@
+Despertar el servidor: la cuenta atrás baja segundo a segundo y ya no sale «no responde» a mitad de la espera. Los iconos de la barra de selección (copiar, mover, borrar…) en el azul de la app.

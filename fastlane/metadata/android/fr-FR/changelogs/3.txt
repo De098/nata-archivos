@@ -1,0 +1,1 @@
+Réveil du serveur : le compte à rebours descend seconde par seconde et « ne répond pas » n'apparaît plus en pleine attente. Les icônes de la barre de sélection (copier, déplacer, supprimer…) passent au bleu de l'app.

@@ -47,7 +47,7 @@ const S = {
   trab: [], pregId: 0,
   scroll: {},
   subirA: "",
-  despertando: null,    // {id, quedan}
+  despertando: null,    // {id, fin (hora en ms), abrir}
   filtro: "",           // tipo elegido (fotos, vídeos…): se queda puesto al ir de carpeta en carpeta
   filtrosX: 0,          // dónde estaba desplazada la fila de filtros
   alcance: ["movil"],   // dónde busca «Buscar en todo»: el móvil y/o servidores (por su id)
@@ -357,10 +357,13 @@ function abrirCarpeta(r, opc = {}) {
   if (!opc.silencio) { S.sel.clear(); S.lista = []; S.vis = []; S.espacio = null; }
   S.error = ""; S.cargando = true;
   const c = r.startsWith("smb://") ? conexionDe(r) : null;
+  const durmiendo = () => c && S.despertando && S.despertando.id === c.id;
+  if (durmiendo()) { S.lista = []; pintar(); return; }   // al despertar se abre sola
   S.conectando = c && !c.conectado ? c.nombre : "";
   if (!opc.silencio) { pintar(); if (!mismo && !opc.volver) window.scrollTo(0, 0); }
   pedir(p => Arc.listar(p, r), o => {
     if (S.ruta !== r || S.vista !== "carpeta") return;
+    if (!o.ok && durmiendo()) { S.conectando = ""; pintar(); return; }   // la respuesta llegó tarde, ya se está despertando
     S.cargando = false; S.conectando = "";
     if (c) c.conectado = o.ok;
     if (!o.ok) { S.error = o.error; S.lista = []; }
@@ -495,7 +498,7 @@ function pintarCuerpo() {
   }
   if (S.espacio && !S.error) h += `<div class="espacio">${tr("libre_de", tam(S.espacio[0]), tam(S.espacio[1]))}</div>`;
   if (S.cargando && !S.lista.length) {
-    h += `<div class="cargando">${S.despertando ? tr("despertando", S.despertando.quedan) : S.conectando ? tr("conectando", esc(S.conectando)) : tr("cargando")}</div>`;
+    h += `<div class="cargando">${S.despertando && S.ruta.startsWith("smb://" + S.despertando.id) ? `<span data-desp>${tr("despertando", quedanDesp())}</span>` : S.conectando ? tr("conectando", esc(S.conectando)) : tr("cargando")}</div>`;
   } else if (S.error) {
     h += htmlError();
   } else {
@@ -569,15 +572,32 @@ function enlazarError() {
   if ($("eperm")) $("eperm").onclick = () => Arc.pedirPermiso();
 }
 
+// La cuenta atrás la lleva la página con su reloj (un segundo cada vez), no el número que manda el móvil en cada
+// comprobación: esas vueltas tardan distinto y el número iba a saltos.
+const ESPERA_DESPERTAR = 120;
+let relojDesp = 0;
+function quedanDesp() { return S.despertando ? Math.max(0, Math.ceil((S.despertando.fin - Date.now()) / 1000)) : 0; }
+function pintarCuentaDesp() {
+  document.querySelectorAll("[data-desp]").forEach(e => { e.textContent = tr("despertando", quedanDesp()); });
+}
 function despertar(c, abrirAlFinal) {
   if (!c) return;
-  S.despertando = { id: c.id, quedan: 120 };
-  if (S.vista === "carpeta") { S.error = ""; S.cargando = true; S.lista = []; pintar(); } else aviso(tr("despertando", 120));
+  const enMarcha = S.despertando && S.despertando.id === c.id;
+  if (enMarcha) S.despertando.abrir = S.despertando.abrir || abrirAlFinal;
+  else S.despertando = { id: c.id, fin: Date.now() + ESPERA_DESPERTAR * 1000, abrir: abrirAlFinal };
+  if (S.vista === "carpeta" && S.ruta.startsWith("smb://" + c.id)) { S.error = ""; S.cargando = true; S.lista = []; pintar(); }
+  else if (S.vista === "carpeta") aviso(tr("despertando", quedanDesp()));
+  else pintarCuerpo();
+  if (enMarcha) return;   // ya hay una espera en marcha: no se lanza otra encima
+  clearInterval(relojDesp);
+  relojDesp = setInterval(pintarCuentaDesp, 1000);
   pedir(p => Arc.despertar(p, c.id), o => {
-    if (o.fase === "espera") { S.despertando = { id: c.id, quedan: o.quedan }; if (S.vista === "carpeta" && S.cargando) pintarCuerpo(); return; }
-    S.despertando = null;
-    if (o.ok) { aviso(tr("despierto", c.nombre)); if (abrirAlFinal) abrirCarpeta(S.ruta.startsWith("smb://" + c.id) ? S.ruta : "smb://" + c.id + "/"); }
-    else { aviso(textoError(o.error)); if (S.vista === "carpeta" && S.ruta.startsWith("smb://" + c.id)) { S.cargando = false; S.error = o.error === "no_despierta" ? "no_despierta" : "no_responde"; pintar(); } }
+    if (o.fase === "espera") return;
+    const mio = S.despertando && S.despertando.id === c.id, abrir = mio && S.despertando.abrir;
+    if (mio) { S.despertando = null; clearInterval(relojDesp); }
+    const aqui = S.vista === "carpeta" && S.ruta.startsWith("smb://" + c.id);
+    if (o.ok) { aviso(tr("despierto", c.nombre)); if (aqui) abrirCarpeta(S.ruta, { silencio: true }); else if (abrir) abrirCarpeta("smb://" + c.id + "/"); else if (S.vista === "inicio") pintarCuerpo(); }
+    else { aviso(textoError(o.error)); if (aqui) { S.cargando = false; S.error = o.error === "no_despierta" ? "no_despierta" : "no_responde"; pintar(); } else if (S.vista === "inicio") pintarCuerpo(); }
   });
 }
 
@@ -608,7 +628,7 @@ function htmlInicio() {
   for (const c of S.conexiones) {
     const desp = S.despertando && S.despertando.id === c.id;
     h += `<div class="tarj" data-c="${esc(c.id)}" role="button"><span class="tic">${ICOT.servidor}</span><span class="ttx"><b>${esc(c.nombre)}${c.conectado ? `<span class="chip on">${tr("conectado")}</span>` : ""}</b>` +
-      `<small>${desp ? tr("despertando", S.despertando.quedan) : esc(c.host + (c.compartida ? " › " + c.compartida : ""))}</small>${htmlDiscos(c)}</span><button class="icono" data-cm="${esc(c.id)}" aria-label="${tr("mas")}">${ICO.mas}</button></div>`;
+      `<small${desp ? " data-desp" : ""}>${desp ? tr("despertando", quedanDesp()) : esc(c.host + (c.compartida ? " › " + c.compartida : ""))}</small>${htmlDiscos(c)}</span><button class="icono" data-cm="${esc(c.id)}" aria-label="${tr("mas")}">${ICO.mas}</button></div>`;
   }
   if (S.sincros.length) {
     h += `<h2 class="sec">${ICO.sincro}<span>${tr("sincronizar")}</span></h2>`;

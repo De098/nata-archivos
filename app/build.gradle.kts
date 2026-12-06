@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.de098.archivos"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     // F-Droid firma con su propia clave: aquí no hay firma ni nada personal
