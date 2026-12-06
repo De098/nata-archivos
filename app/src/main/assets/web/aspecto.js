@@ -10,7 +10,7 @@
 (function () {
   const html = document.documentElement;
   const puente = (document.currentScript && document.currentScript.dataset.puente) || "";
-  const FONDO = { claro: "#f6f5f4", oscuro: "#1e1e22" };
+  const FONDO = { claro: "#f6f5f4", oscuro: "#2e3036" };
   const sistema = window.matchMedia("(prefers-color-scheme: dark)");
   const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const guardar = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} };
