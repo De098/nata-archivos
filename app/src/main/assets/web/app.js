@@ -209,7 +209,7 @@ const ATAJO_ICO = {
 let avisoT = 0;
 function aviso(t) {
   const a = $("aviso"); a.textContent = t; a.classList.remove("fuera");
-  clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.add("fuera"), 3200);
+  clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.add("fuera"), 3500);
 }
 let alCerrarDlg = null;
 function abrirDlg(html, alCerrar, clase) {

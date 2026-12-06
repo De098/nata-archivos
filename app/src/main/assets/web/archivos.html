@@ -16,7 +16,7 @@
   --acento-texto: #ffffff; --acento-pulsado: #1c71d8; --verde-fondo: #e3f4ea; --rojo-pulsado: #f8caca; }
 :root[data-tema="oscuro"] { color-scheme: dark;
   --fondo: #2e3036; --tarjeta: #3b3e45; --texto: #f3f3f6; --suave: #c2c0c9; --acento: #7ab0f0; --verde: #66e89a;
-  --sel: #3a4a60; --rojo: #ff8f84; --rojo-fondo: #4f3135; --borde: #a3b5be; --linea: #4c5059;
+  --sel: #3a4a60; --rojo: #ff8f84; --rojo-fondo: #4f3135; --borde: #4c5059; --linea: #4c5059;
   --acento-texto: #10131a; --acento-pulsado: #a3cbf7; --verde-fondo: #2d4a38; --rojo-pulsado: #66363b; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.4 "Nunito", system-ui, sans-serif; }
@@ -115,6 +115,8 @@ h2.sec svg { width: 18px; height: 18px; color: var(--acento); }
 .it .tx { flex: 1; min-width: 0; }
 .it .tx b { display: block; font-weight: 700; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .it .tx small { display: block; color: var(--suave); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 6-dic: en oscuro el borde es suave (como Archivos); los círculos de marcar, con el gris del texto suave para que se vean */
+:root[data-tema="oscuro"] .it:not(.sel) .marca { border-color: var(--suave); }
 .it .marca { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid var(--borde); display: none; }
 .selm .it .marca { display: block; }
 .it.sel .marca { background: var(--acento) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,12.5 l4,4 l8,-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>") center / 18px no-repeat; border-color: var(--acento); }
@@ -247,9 +249,9 @@ label.sw { display: flex; align-items: center; margin: 12px 0 2px; min-height: 4
 .trab small.mal { color: var(--rojo); font-weight: 700; }
 .trab small.ok { color: var(--verde); font-weight: 700; }
 .trab .acciones { margin-top: 8px; }
-/* aviso abajo, que se va solo */
+/* aviso abajo, que se va solo: IGUAL en todas las Nata (6-dic) */
 #aviso { position: fixed; left: 16px; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); max-width: 528px; margin: 0 auto; background: var(--texto); color: var(--fondo);
-  border-radius: 14px; padding: 12px 16px; font-weight: 700; z-index: 40; transition: opacity .2s; }
+  border-radius: 14px; padding: 12px 16px; font-weight: 700; text-align: center; z-index: 40; transition: opacity .2s; }
 #aviso.fuera { opacity: 0; pointer-events: none; }
 /* visor de fotos */
 #visor { position: fixed; inset: 0; z-index: 25; background: var(--fondo); display: flex; flex-direction: column; }
