@@ -58,6 +58,11 @@ svg.l { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round
 .estrecho .cab h1 { font-size: 1.2rem; }
 .estrecho .cab h1 img { display: none; }
 .estrecho main { padding-left: 8px; padding-right: 8px; }
+.estrecho .tarj { gap: 10px; }
+.estrecho .tarj .tic, .estrecho .tarj .tic svg { width: 36px; height: 36px; }
+/* Ajustes con letra grande: «Automático» y «Pequeña» no se parten por la mitad */
+html.estrecho .agrupo .aseg button { font-size: .76rem; overflow-wrap: normal; padding-left: 2px; padding-right: 2px; }
+html.estrecho .agrupo .aseg small { font-size: .64rem; }
 /* migas de pan: dónde estoy, cada trozo se puede tocar */
 .migas { display: flex; overflow-x: auto; gap: 2px; padding: 0 0 6px; scrollbar-width: none; align-items: center; }
 .migas::-webkit-scrollbar { display: none; }
@@ -86,7 +91,8 @@ h2.sec svg { width: 18px; height: 18px; color: var(--acento); }
 .tarj .tic { width: 44px; height: 44px; flex: none; }
 .tarj .tic svg { width: 44px; height: 44px; }
 .tarj .ttx { flex: 1; min-width: 0; }
-.tarj .ttx b { display: block; font-size: 1.05rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tarj .ttx b { display: block; font-size: 1.05rem; font-weight: 800; overflow-wrap: anywhere; }
+.tarj .chip { white-space: nowrap; }
 .tarj .ttx small { display: block; color: var(--suave); font-size: .82rem; overflow-wrap: anywhere; }
 .tarj .barra { display: block; margin-top: 5px; }
 .tarj .chip { margin-left: 6px; }
@@ -113,7 +119,7 @@ h2.sec svg { width: 18px; height: 18px; color: var(--acento); }
 .ic svg { width: 44px; height: 44px; display: block; }
 .ic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--tarjeta); border-radius: 10px; }
 .it .tx { flex: 1; min-width: 0; }
-.it .tx b { display: block; font-weight: 700; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.it .tx b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-weight: 700; font-size: 1rem; overflow: hidden; overflow-wrap: anywhere; }
 .it .tx small { display: block; color: var(--suave); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 6-dic: en oscuro el borde es suave (como Archivos); los círculos de marcar, con el gris del texto suave para que se vean */
 :root[data-tema="oscuro"] .it:not(.sel) .marca { border-color: var(--suave); }
@@ -154,9 +160,10 @@ h2.sec .secb { margin-left: auto; min-height: 32px; padding: 0 10px; border: 0; 
 /* discos del servidor (lo último visto) */
 .discos { display: block; margin-top: 4px; }
 .disco { display: block; margin-top: 6px; }
-.disco .dt { display: flex; justify-content: space-between; gap: 8px; font-size: .82rem; color: var(--suave); }
-.disco .dt span:first-child { color: var(--texto); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.disco .dt span:last-child { flex: none; }
+.disco .dt { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 8px; font-size: .82rem; color: var(--suave); }
+/* con la letra grande de Android no caben nombre y espacio en una línea: el espacio baja a la siguiente, el nombre no se corta */
+.disco .dt span:first-child { color: var(--texto); font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.disco .dt span:last-child { white-space: nowrap; }
 .disco.llena .barra > div { background: var(--rojo); }
 .tarj .ttx small.visto { margin-top: 4px; font-size: .76rem; }
 /* papelera: un apartado por disco o carpeta compartida */
