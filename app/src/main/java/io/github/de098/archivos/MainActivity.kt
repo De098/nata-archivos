@@ -57,6 +57,8 @@ class MainActivity : Activity() {
 
     private fun prefs() = getSharedPreferences("archivos", MODE_PRIVATE)
 
+    private val oyente: () -> Unit = { js(JSONObject().put("tipo", "trabajos")) }
+
     private fun resp(tipo: String, p: Int) = JSONObject().put("tipo", tipo).put("p", p)
 
     /** Hace f en otro hilo y contesta {tipo, p, ok, …} o {ok: false, error: clave}. */
@@ -639,7 +641,8 @@ class MainActivity : Activity() {
     override fun onPause() { ServicioTrabajos.appALaVista = false; super.onPause() }
 
     override fun onDestroy() {
-        if (Trabajos.oyente != null) Trabajos.oyente = null
+        // solo si sigue siendo el de esta ventana (no el de una nueva que ya se haya abierto)
+        if (Trabajos.oyente === oyente) Trabajos.oyente = null
         // si no queda nada copiándose, se cierran las conexiones a Samba
         if (Trabajos.lista.none { it.activo() }) thread { Smb.cerrarTodo() }
         super.onDestroy()
@@ -676,7 +679,7 @@ class MainActivity : Activity() {
         setContentView(raiz)
         if (Build.VERSION.SDK_INT >= 33)
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { atras() }
-        Trabajos.oyente = { js(JSONObject().put("tipo", "trabajos")) }
+        Trabajos.oyente = oyente
         Sincro.programar(this)
         // lo que lleve más de 30 días en las papeleras del móvil se borra ya (las de los servidores, al usarlas)
         thread { for ((_, dir, _) in volumenes()) try { Papelera.listar(Ruta.local(dir)) } catch (_: Exception) {} }
@@ -774,9 +777,10 @@ object Texto {
         if (b.size >= 2 && b[0] == 0xFF.toByte() && b[1] == 0xFE.toByte()) return String(b, 2, b.size - 2, Charsets.UTF_16LE)
         if (b.size >= 2 && b[0] == 0xFE.toByte() && b[1] == 0xFF.toByte()) return String(b, 2, b.size - 2, Charsets.UTF_16BE)
         val dec = Charsets.UTF_8.newDecoder()
-        return try { dec.decode(java.nio.ByteBuffer.wrap(b)).toString() } catch (_: Exception) {
-            // un trozo cortado a mitad de una letra al final no cuenta como «no es UTF-8»
-            try { dec.decode(java.nio.ByteBuffer.wrap(b, 0, maxOf(0, b.size - 3))).toString() } catch (_: Exception) { String(b, Charsets.ISO_8859_1) }
-        }
+        try { return dec.decode(java.nio.ByteBuffer.wrap(b)).toString() } catch (_: Exception) {}
+        // un trozo cortado a mitad de una letra al final no cuenta como «no es UTF-8» (una letra son hasta 4 bytes:
+        // se prueba quitando 1, 2 y 3; antes se quitaban 3 de golpe y a veces quedaba media letra → salía como Latin-1)
+        for (k in 1..3) if (b.size > k) try { return dec.decode(java.nio.ByteBuffer.wrap(b, 0, b.size - k)).toString() } catch (_: Exception) {}
+        return String(b, Charsets.ISO_8859_1)
     }
 }

@@ -437,9 +437,7 @@ class ServicioTrabajos : Service() {
         }
     }
 
-    private var hilo: Thread? = null
-    private var cerrojo: PowerManager.WakeLock? = null
-    private var wifi: WifiManager.WifiLock? = null
+    @Volatile private var hilo: Thread? = null
     @Volatile private var ultimoPintado = 0L
 
     override fun onBind(i: Intent?): IBinder? = null
@@ -451,18 +449,35 @@ class ServicioTrabajos : Service() {
         canales(this)
     }
 
+    /** El último arranque pedido: al acabar, el servicio solo se para si no ha llegado otro después. */
+    @Volatile private var ultimoArranque = 0
+    private val turno = Any()
+
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
         if (i?.action == CANCELAR) Trabajos.cancelar(i.getIntExtra("id", -1))
         val n = aviso()
         if (Build.VERSION.SDK_INT >= 29) startForeground(AVISO, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(AVISO, n)
-        if (hilo?.isAlive != true) {
-            hilo = Thread { bucle() }.also { it.start() }
+        // a la vez que el hilo decide si ha terminado: antes, un trabajo que llegaba justo en ese momento se quedaba
+        // «en espera» para siempre (el hilo aún vivía, así que no se lanzaba otro, y luego paraba el servicio)
+        synchronized(turno) {
+            ultimoArranque = startId
+            if (hilo == null) hilo = Thread { bucle() }.also { it.start() }
         }
         return START_NOT_STICKY
     }
 
+    /** Android 15+ da a este tipo de servicio 6 horas al día como mucho: al llegar, se cancela lo que quede y se para. */
+    override fun onTimeout(startId: Int, tipo: Int) {
+        Trabajos.lista.filter { it.activo() }.forEach { Trabajos.cancelar(it.id) }
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     @Suppress("DEPRECATION")
     private fun bucle() {
+        // los cerrojos son de este hilo (si llega otro hilo después, tiene los suyos)
+        var cerrojo: PowerManager.WakeLock? = null
+        var wifi: WifiManager.WifiLock? = null
         try {
             cerrojo = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "archivos:trabajos").apply { acquire(6 * 3600_000L) }
             wifi = (applicationContext.getSystemService(WIFI_SERVICE) as WifiManager)
@@ -471,16 +486,22 @@ class ServicioTrabajos : Service() {
         } catch (_: Exception) {}
         val hechos = mutableListOf<Trabajo>()
         while (true) {
-            val t = Trabajos.lista.firstOrNull { it.estado == "espera" } ?: break
-            Trabajos.hacer(this, t)
-            hechos.add(t)
+            val t = Trabajos.lista.firstOrNull { it.estado == "espera" }
+            if (t != null) { Trabajos.hacer(this, t); hechos.add(t); continue }
+            val fin = synchronized(turno) {
+                if (Trabajos.lista.any { it.estado == "espera" }) false
+                else {
+                    hilo = null
+                    // si ha llegado otro arranque mientras tanto, no se para: ese lanza su propio hilo
+                    stopSelfResult(ultimoArranque)
+                    true
+                }
+            }
+            if (fin) break
         }
         try { cerrojo?.release() } catch (_: Exception) {}
         try { wifi?.release() } catch (_: Exception) {}
         if (!appALaVista && hechos.isNotEmpty()) avisoFin(hechos)
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
-        actual = null
     }
 
     private fun titulo(t: Trabajo): String = when (t.tipo) {
@@ -521,6 +542,7 @@ class ServicioTrabajos : Service() {
     }
 
     override fun onDestroy() {
+        try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Exception) {}
         actual = null
         super.onDestroy()
     }

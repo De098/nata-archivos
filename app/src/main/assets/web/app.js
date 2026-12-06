@@ -694,8 +694,17 @@ function menuServidor(c) {
   }
   const i = S.conexiones.indexOf(c);
   if (i > 0) ops.push({ t: tr("subir_arriba"), ico: ICO.subir, f: () => { const l = S.conexiones.map(x => x.id); l.splice(i - 1, 0, l.splice(i, 1)[0]); Arc.ordenarConexiones(JSON.stringify(l)); cargarInicio(); pintar(); } });
-  ops.push("-", { t: tr("borrar"), ico: ICO.borrar, peligro: true, f: () => confirmar(tr("borrar_srv_q", c.nombre), tr("borrar_srv_txt"), tr("borrar"), () => { Arc.borrarConexion(c.id); favoritos = favoritos.filter(f => !f.r.startsWith("smb://" + c.id + "/")); LS.set("favoritos", favoritos); cargarInicio(); pintar(); }, true) });
+  ops.push("-", { t: tr("borrar"), ico: ICO.borrar, peligro: true, f: () => confirmar(tr("borrar_srv_q", c.nombre), tr("borrar_srv_txt"), tr("borrar"), () => { borrarServidor(c); pintar(); }, true) });
   hoja(c.nombre, ops);
+}
+
+/** Quita el servidor y lo suyo de favoritos y recientes (si no, quedaban apuntando a un servidor que ya no está). */
+function borrarServidor(c) {
+  Arc.borrarConexion(c.id);
+  const suyo = x => x.r.startsWith("smb://" + c.id + "/");
+  favoritos = favoritos.filter(f => !suyo(f)); LS.set("favoritos", favoritos);
+  recientes = recientes.filter(x => !suyo(x)); LS.set("recientes", recientes);
+  cargarInicio();
 }
 
 function infoServidor(c) {
@@ -891,7 +900,8 @@ function comprimir(rutas) {
   const base = rutas.length === 1 && e ? e.n.replace(/\.[^.]*$/, "") || e.n : tr("comprimido");
   pedirNombre(tr("comprimir"), base + ".zip", tr("comprimir"), (n) => {
     const nom = n.toLowerCase().endsWith(".zip") ? n : n + ".zip";
-    const destino = Arc.nombreLibre(S.ruta, nom);
+    // en «Recientes» o «Buscar en todo» no hay carpeta abierta: el ZIP va al lado del primero elegido
+    const destino = Arc.nombreLibre(S.vista === "carpeta" && S.ruta ? S.ruta : padre(rutas[0]) || "", nom);
     if (!destino) { aviso(tr("e_error")); return; }
     cerrarDlg(); Arc.trabajo("comprimir", JSON.stringify(rutas), destino); S.sel.clear(); pintar();
   });
@@ -1289,7 +1299,7 @@ function dlgServidor(c) {
     });
   };
   $("fno").onclick = cerrarDlg;
-  if ($("fborrar")) $("fborrar").onclick = () => confirmar(tr("borrar_srv_q", c.nombre), tr("borrar_srv_txt"), tr("borrar"), () => { Arc.borrarConexion(c.id); cargarInicio(); irInicio(); }, true);
+  if ($("fborrar")) $("fborrar").onclick = () => confirmar(tr("borrar_srv_q", c.nombre), tr("borrar_srv_txt"), tr("borrar"), () => { borrarServidor(c); irInicio(); }, true);
   $("fsi").onclick = () => {
     const d = datos();
     const r = JSON.parse(Arc.guardarConexion(JSON.stringify(d), $("fclave").value, claveTocada || n));
