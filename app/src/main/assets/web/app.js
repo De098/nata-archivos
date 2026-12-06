@@ -953,14 +953,21 @@ function pintarAbajo() {
     $("abajosi").textContent = tr("sin_aqui"); $("abajosi").disabled = !(enCarpeta && S.ruta.startsWith("smb://"));
     $("abajono").onclick = () => { S.porta = null; pintar(); };
     $("abajosi").onclick = () => {
-      const origen = S.porta.rutas[0], destino = hijo(S.ruta, S.porta.nombres[0]);
+      const origen = S.porta.rutas[0], carpeta = S.ruta, nombreOrigen = S.porta.nombres[0];
       S.porta = null; pintar();
       // antes de copiar nada: ¿fotos y vídeos también? (por defecto no, que ya los guarda Immich u otra app de fotos)
-      abrirDlg(`<h2>${esc(tr("sin_nueva_q"))}</h2><p>${esc(tr("sin_fotos_nota"))}</p>` +
+      // el nombre de la carpeta en el servidor se puede cambiar: la raíz de dos móviles se llama «0» en los dos
+      abrirDlg(`<h2>${esc(tr("sin_nueva_q"))}</h2>` +
+        `<label for="cnom">${esc(tr("sin_nombre_dest"))}</label><input type="text" id="cnom" autocomplete="off" autocapitalize="sentences" value="${esc(nombreOrigen)}">` +
+        `<div class="error" id="cerr" hidden style="margin:10px 0 0;padding:10px"></div>` +
+        `<p>${esc(tr("sin_fotos_nota"))}</p>` +
         `<label class="sw"><span class="swt">${esc(tr("sin_sin_fotos"))}</span><input type="checkbox" id="csinf" checked></label>` +
         `<div class="acciones"><button id="cno">${tr("cancelar")}</button><button id="csi" class="primario">${tr("sin_aqui")}</button></div>`);
       $("cno").onclick = cerrarDlg;
       $("csi").onclick = () => {
+        const v = $("cnom").value.trim();
+        if (!v || /[\/\\:*?"<>|]/.test(v) || v === "." || v === "..") { $("cerr").textContent = tr("e_nombre_mal"); $("cerr").hidden = false; return; }
+        const destino = hijo(carpeta, v);
         const sinFotos = $("csinf").checked; cerrarDlg();
         let r = { ok: false }; try { r = JSON.parse(Arc.guardarSincro(JSON.stringify({ origen, destino, auto: true, sinFotos }))); } catch (e) {}
         if (r.ok) { Arc.sincronizar(r.id); aviso(tr("sin_creada")); } else aviso(tr("e_error"));

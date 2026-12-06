@@ -1,1 +1,1 @@
-Waking the server: the countdown now ticks down second by second, and "not responding" no longer pops up halfway through the wait. Selection bar icons (copy, move, delete…) now use the app's blue.
+Waking the server: the countdown now ticks down second by second, and "not responding" no longer pops up halfway through the wait. Selection bar icons (copy, move, delete…) now use the app's blue. When creating a sync you can choose the folder name on the server (handy when two phones sync to the same place).

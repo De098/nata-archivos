@@ -1,1 +1,1 @@
-Despertar el servidor: la cuenta atrás baja segundo a segundo y ya no sale «no responde» a mitad de la espera. Los iconos de la barra de selección (copiar, mover, borrar…) en el azul de la app.
+Despertar el servidor: la cuenta atrás baja segundo a segundo y ya no sale «no responde» a mitad de la espera. Los iconos de la barra de selección (copiar, mover, borrar…) en el azul de la app. Al crear una sincronización puedes elegir el nombre de la carpeta en el servidor (útil si dos móviles se sincronizan en el mismo sitio).

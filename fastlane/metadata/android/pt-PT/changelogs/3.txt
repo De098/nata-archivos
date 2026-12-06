@@ -1,1 +1,1 @@
-Acordar o servidor: a contagem decrescente desce segundo a segundo e «não responde» já não aparece a meio da espera. Os ícones da barra de seleção (copiar, mover, apagar…) no azul da app.
+Acordar o servidor: a contagem decrescente desce segundo a segundo e «não responde» já não aparece a meio da espera. Os ícones da barra de seleção (copiar, mover, apagar…) no azul da app. Ao criar uma sincronização podes escolher o nome da pasta no servidor (útil se dois telemóveis sincronizam para o mesmo sítio).
