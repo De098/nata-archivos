@@ -69,7 +69,7 @@ window.alNativo = o => {
   switch (o.tipo) {
     case "trabajos": cargarTrabajos(); break;
     case "vuelta": alVolver(); break;
-    case "subir": if (o.rutas && o.rutas.length && S.subirA) { Arc.trabajo("copiar", JSON.stringify(o.rutas), S.subirA); aviso(tr("subiendo", o.rutas.length)); } break;
+    case "subir": if (o.rutas && o.rutas.length && S.subirA) { if (trabajo("copiar", o.rutas, S.subirA)) aviso(tr("subiendo", o.rutas.length)); } break;
     case "recibidos": leerRecibidos(); break;
     case "sinApp": aviso(tr("sin_app")); break;
   }
@@ -353,7 +353,8 @@ function guardarScroll() { if (S.vista === "carpeta" && S.ruta) S.scroll[S.ruta]
 function abrirCarpeta(r, opc = {}) {
   if (!opc.silencio) guardarScroll();
   const mismo = S.ruta === r && S.vista === "carpeta";
-  S.vista = "carpeta"; S.ruta = r; pararBusqueda();
+  S.vista = "carpeta"; S.ruta = r;
+  if (!(opc.silencio && mismo)) pararBusqueda();   // 22-dic: refrescar por detrás no saca de la búsqueda
   if (!opc.silencio) { S.sel.clear(); S.lista = []; S.vis = []; S.espacio = null; }
   S.error = ""; S.cargando = true;
   const c = r.startsWith("smb://") ? conexionDe(r) : null;
@@ -369,18 +370,20 @@ function abrirCarpeta(r, opc = {}) {
     if (!o.ok) { S.error = o.error; S.lista = []; }
     else {
       S.lista = o.lista; S.espacio = o.total ? [o.libre, o.total] : null;
-      const hay = new Set(S.lista.map(e => e.r)); for (const x of [...S.sel]) if (!hay.has(x)) S.sel.delete(x);
+      if (!S.busca) { const hay = new Set(S.lista.map(e => e.r)); for (const x of [...S.sel]) if (!hay.has(x)) S.sel.delete(x); }
     }
     const y = window.scrollY;
-    pintar();
+    if (S.busca) pintarCuerpo(); else pintar();   // buscando, no se rehace la cabecera: se perdería lo que se está escribiendo
     if (opc.volver && S.scroll[r] != null) window.scrollTo(0, S.scroll[r]);
     else if (opc.silencio) window.scrollTo(0, y);
   });
 }
 const recargar = () => {
+  if (S.busca && S.busca.fin && (S.busca.texto || S.filtro)) buscar(S.busca.texto, true);   // los resultados, también al día
   if (S.vista === "carpeta") abrirCarpeta(S.ruta, { silencio: true });
   else if (S.vista === "papelera") abrirPapelera(true);
   else if (S.vista === "inicio") { cargarInicio(); pintar(); }
+  else if (S.busca) pintarCuerpo();
   else pintar();
 };
 
@@ -523,6 +526,7 @@ function enlazarFiltros() {
   f.querySelectorAll("[data-ft]").forEach(b => b.onclick = () => {
     if (S.filtro === b.dataset.ft) return;
     S.filtro = b.dataset.ft;
+    if (S.sel.size) { S.sel.clear(); pintar(); }   // lo elegido puede dejar de verse: no se copia ni se borra a ciegas
     if (S.busca) buscar(S.busca.texto); else pintarCuerpo();
   });
 }
@@ -769,7 +773,7 @@ function abrirEntrada(e) {
   Arc.abrir(e.r, false);
 }
 
-function entradaDe(r) { return S.vis.find(e => e.r === r) || S.lista.find(e => e.r === r) || (S.busca && S.busca.res.find(e => e.r === r)); }
+function entradaDe(r) { return S.vis.find(e => e.r === r) || S.lista.find(e => e.r === r) || (S.busca && S.busca.res.find(e => e.r === r)) || recientes.find(e => e.r === r); }
 
 function menuItem(e) {
   // una carpeta compartida en la lista del servidor: no se copia, mueve, renombra ni borra desde aquí
@@ -802,7 +806,7 @@ function menuSeleccion() {
   if (l.length === 1) {
     const e = entradaDe(l[0]);
     if (e) {
-      ops.push({ t: tr("renombrar"), ico: ICO.renombrar, f: () => { S.sel.clear(); renombrar(e); } });
+      ops.push({ t: tr("renombrar"), ico: ICO.renombrar, f: () => { S.sel.clear(); pintar(); renombrar(e); } });
       if (!e.d) ops.push({ t: tr("abrir_con"), ico: ICO.abrirCon, f: () => Arc.abrir(e.r, true) });
       if (e.d) ops.push({ t: esFav(e.r) ? tr("fav_quitar") : tr("fav_poner"), ico: ICO.fav, f: () => cambiarFav(e.r) });
     }
@@ -883,7 +887,7 @@ function pedirBorrar(rutas, despues) {
   const n = rutas.length, e = n === 1 ? entradaDe(rutas[0]) : null;
   const titulo = n === 1 ? tr("borrar_q", e ? e.n : rutas[0].split("/").pop()) : tr("borrar_n_q", n);
   const hacer = tipo => {
-    Arc.trabajo(tipo, JSON.stringify(rutas), "");
+    if (!trabajo(tipo, rutas, "")) return;
     const fuera = new Set(rutas);
     recientes = recientes.filter(x => !fuera.has(x.r)); LS.set("recientes", recientes);
     S.sel.clear(); pintar(); if (despues) despues();
@@ -903,10 +907,10 @@ function comprimir(rutas) {
     // en «Recientes» o «Buscar en todo» no hay carpeta abierta: el ZIP va al lado del primero elegido
     const destino = Arc.nombreLibre(S.vista === "carpeta" && S.ruta ? S.ruta : padre(rutas[0]) || "", nom);
     if (!destino) { aviso(tr("e_error")); return; }
-    cerrarDlg(); Arc.trabajo("comprimir", JSON.stringify(rutas), destino); S.sel.clear(); pintar();
+    cerrarDlg(); trabajo("comprimir", rutas, destino); S.sel.clear(); pintar();
   });
 }
-function extraer(e) { Arc.trabajo("extraer", JSON.stringify([e.r]), padre(e.r) || S.ruta); }
+function extraer(e) { trabajo("extraer", [e.r], padre(e.r) || S.ruta); }
 
 function subirAqui() { S.subirA = S.ruta; Arc.elegirParaSubir(); }
 
@@ -953,7 +957,7 @@ function pintarAbajo() {
     $("abajosi").textContent = tr("guardar_aqui"); $("abajosi").disabled = !enCarpeta;
     $("abajono").onclick = () => { S.recibir = null; Arc.terminarRecibir(); pintar(); };
     $("abajosi").onclick = () => {
-      Arc.trabajo("copiar", JSON.stringify(S.recibir.map(e => e.r)), S.ruta);
+      if (!trabajo("copiar", S.recibir.map(e => e.r), S.ruta)) return;
       S.recibir = null; pintar(); aviso(tr("guardando"));
       setTimeout(() => Arc.terminarRecibir(), 900);
     };
@@ -991,7 +995,7 @@ function pintarAbajo() {
     $("abajosi").textContent = tr(S.porta.modo === "mover" ? "mover_aqui" : "pegar_aqui"); $("abajosi").disabled = !enCarpeta;
     $("abajono").onclick = () => { S.porta = null; pintar(); };
     $("abajosi").onclick = () => {
-      Arc.trabajo(S.porta.modo, JSON.stringify(S.porta.rutas), S.ruta);
+      if (!trabajo(S.porta.modo, S.porta.rutas, S.ruta)) return;
       S.porta = null; pintar();
     };
   } else a.hidden = true;
@@ -1013,20 +1017,36 @@ function pintarFab() {
 
 // ---------------- buscar ----------------
 /** Busca por nombre y/o por el tipo del filtro, en esta carpeta (y las de dentro) o, en «Buscar en todo», donde se elija. */
-function buscar(texto) {
+/** callado: repite la búsqueda sin vaciar los resultados; se cambian de golpe al terminar. */
+function buscar(texto, callado) {
   const b = S.busca;
   if (!b) return;
   if (b.p) { Arc.parar(b.p); delete pend[b.p]; b.p = 0; }
   texto = (texto || "").trim();
-  b.texto = texto; b.res = []; b.vistas = 0; b.fin = true;
+  if (!callado) {
+    b.texto = texto; b.res = []; b.vistas = 0;
+    if (S.sel.size) { S.sel.clear(); pintarCab(); }   // otra búsqueda: lo elegido en la de antes ya no se ve
+  }
+  b.fin = true;
   const rutas = rutasBusca();
   if ((!texto && !S.filtro) || !rutas.length) { pintarCuerpo(); return; }
-  b.fin = false;
+  if (!callado) b.fin = false;
+  const nuevos = [];
   b.p = pedir(p => Arc.buscar(p, JSON.stringify(rutas), texto, cfg.ocultos, JSON.stringify(extsFiltro(S.filtro))), o => {
     if (S.busca !== b) return;
-    b.res.push(...(o.lista || [])); b.vistas = o.vistas;
+    const l = callado ? nuevos : b.res;
+    l.push(...(o.lista || []));
     if (o.fase === "fin") { b.fin = true; b.p = 0; }
-    else if (b.res.length >= 5000 && b.p) { Arc.parar(b.p); }   // ya es demasiado: que acabe
+    else if (l.length >= 5000 && b.p) { Arc.parar(b.p); }   // ya es demasiado: que acabe
+    if (callado) {
+      if (o.fase !== "fin" || o.ok === false) return;
+      b.res = nuevos;
+      const hay = new Set(nuevos.map(e => e.r)); const antes = S.sel.size; for (const x of [...S.sel]) if (!hay.has(x)) S.sel.delete(x);
+      if (S.sel.size !== antes) pintarCab();
+      const y = window.scrollY; b.vistas = o.vistas; pintarCuerpo(); window.scrollTo(0, y);
+      return;
+    }
+    b.vistas = o.vistas;
     pintarCuerpo();
   });
   pintarCuerpo();
@@ -1146,6 +1166,14 @@ function menuSincro(s) {
 function pararBusqueda() { if (S.busca && S.busca.p) Arc.parar(S.busca.p); S.busca = null; }
 
 // ---------------- transferencias ----------------
+const lanzados = new Set();   // trabajos de aquí que aún no han dicho cómo acabaron (pueden terminar antes de mirarlos)
+/** Encarga el trabajo y apunta su número: si acaba antes de mirarlo (algo pequeño), también se avisa y se refresca. */
+function trabajo(tipo, rutas, destino) {
+  const id = Arc.trabajo(tipo, JSON.stringify(rutas), destino);
+  if (id < 0) { aviso(tr("e_error")); return false; }
+  lanzados.add(id);
+  return true;
+}
 const activo = t => t.estado === "espera" || t.estado === "marcha" || t.estado === "pregunta";
 function cargarTrabajos() {
   let l; try { l = JSON.parse(Arc.trabajos()); } catch (e) { l = []; }
@@ -1153,7 +1181,7 @@ function cargarTrabajos() {
   let refrescar = false;
   for (const t of l) {
     const a = antes.get(t.id);
-    if (a && activo(a) && !activo(t)) { terminado(t); refrescar = true; }
+    if ((a && activo(a) || lanzados.has(t.id)) && !activo(t)) { lanzados.delete(t.id); terminado(t); refrescar = true; }
   }
   S.trab = l;
   pintarTbar();
@@ -1438,14 +1466,17 @@ $("vmas").onclick = () => {
 const T = { e: null, original: "", editando: false };
 $("tcerrar").innerHTML = ICO.atras;
 function abrirTexto(e, editar) {
-  T.e = e; T.editando = false; T.original = "";
+  T.e = e; T.editando = false; T.original = ""; T.crlf = false;
   $("tnombre").textContent = e.n; $("tarea").value = tr("cargando"); $("tarea").readOnly = true;
   $("teditar").hidden = true; $("tguardar").hidden = true; $("tnota").hidden = true;
   $("vtexto").hidden = false; ponerZoom();
   pedir(p => Arc.texto(p, e.r), o => {
     if (T.e !== e) return;
     if (!o.ok) { $("tarea").value = textoError(o.error); return; }
-    T.original = o.texto; $("tarea").value = o.texto;
+    // 22-dic: los de Windows acaban las líneas en CRLF y la caja de texto las pasa a LF: se comparan sin eso (si no, siempre
+    // decía que había cambios) y al guardar se les vuelve a poner
+    T.crlf = /\r\n/.test(o.texto) && !/(^|[^\r])\n/.test(o.texto);
+    $("tarea").value = o.texto; T.original = $("tarea").value;
     if (o.cortado) { $("tnota").textContent = tr("texto_cortado"); $("tnota").hidden = false; }
     else { $("teditar").hidden = false; if (editar) ponerEdicion(); }
   });
@@ -1453,12 +1484,13 @@ function abrirTexto(e, editar) {
 function ponerEdicion() { T.editando = true; $("tarea").readOnly = false; $("teditar").hidden = true; $("tguardar").hidden = false; $("tarea").focus(); }
 $("teditar").onclick = ponerEdicion;
 $("tguardar").onclick = () => {
-  const e = T.e, txt = $("tarea").value;
+  const e = T.e, txt = $("tarea").value, crlf = T.crlf;
   $("tguardar").disabled = true;
-  pedir(p => Arc.guardarTexto(p, e.r, txt), o => {
+  pedir(p => Arc.guardarTexto(p, e.r, crlf ? txt.replace(/\n/g, "\r\n") : txt), o => {
     $("tguardar").disabled = false;
     if (!o.ok) { aviso(textoError(o.error)); return; }
-    T.original = txt; aviso(tr("guardado")); recargar();
+    if (T.e === e) T.original = txt;   // si ya se abrió otro archivo, no se toca lo suyo
+    aviso(tr("guardado")); recargar();
   });
 };
 function cerrarTexto(forzar) {
