@@ -89,7 +89,9 @@ object Papelera {
         val r = Ruta.hijo(carpeta(raiz), INDICE)
         val o = Origenes.de(r)
         if (!o.existe(r)) return mutableListOf()
-        val a = try { JSONArray(o.leer(r).use { it.readBytes() }.toString(Charsets.UTF_8)) } catch (_: Exception) { JSONArray() }
+        // si no se puede leer (se cortó la red) se para aquí: con una lista vacía se perdería lo apuntado al escribirla
+        val t = o.leer(r).use { it.readBytes() }.toString(Charsets.UTF_8)
+        val a = try { JSONArray(t) } catch (_: Exception) { JSONArray() }
         return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.mapNotNull { j ->
             try { Item(j.getString("id"), j.getString("n"), j.getString("o"), j.getLong("f"), j.optBoolean("d"), j.optLong("s")) } catch (_: Exception) { null }
         }.toMutableList()
@@ -99,7 +101,9 @@ object Papelera {
         val a = JSONArray()
         l.forEach { a.put(JSONObject().put("id", it.id).put("n", it.nombre).put("o", it.origen).put("f", it.fecha).put("d", it.carpeta).put("s", it.tam)) }
         val r = Ruta.hijo(carpeta(raiz), INDICE)
-        Origenes.de(r).escribir(r).use { it.write(a.toString().toByteArray(Charsets.UTF_8)) }
+        val o = Origenes.de(r); val tmp = Ruta.provisional(r)
+        o.escribir(tmp).use { it.write(a.toString().toByteArray(Charsets.UTF_8)) }
+        if (!o.sustituir(tmp, r)) throw IOException("no_se_pudo")
     }
 
     /** Manda r a la papelera (moviéndolo, al momento) y devuelve la raíz de la papelera usada.
@@ -115,15 +119,18 @@ object Papelera {
                     try { o.crearCarpeta(dir) } catch (_: Exception) { continue }
                     if (Ruta.esLocal(dir)) try { File(Ruta.archivo(dir), ".nomedia").createNewFile() } catch (_: Exception) {}
                 }
+                val l = leerIndice(raiz)      // antes de mover: si falla, no se ha tocado nada
                 val id = "${System.currentTimeMillis()}-${(1000..9999).random()}"
                 if (!o.moverRapido(r, Ruta.hijo(dir, id))) {
                     // no se pudo mover ahí: si la carpeta la acabamos de crear, fuera, para no dejar papeleras vacías
                     if (nueva) try { if (o.listar(dir).isEmpty()) o.borrar(dir) } catch (_: Exception) {}
                     continue
                 }
-                val l = leerIndice(raiz)
                 l.add(Item(id, e.nombre, r, System.currentTimeMillis(), e.carpeta, e.tam))
-                escribirIndice(raiz, l)
+                try { escribirIndice(raiz, l) } catch (x: Exception) {
+                    o.moverRapido(Ruta.hijo(dir, id), r)      // sin apuntar no se podría recuperar: vuelve a su sitio
+                    throw x
+                }
                 apuntar(raiz)
                 return raiz
             }

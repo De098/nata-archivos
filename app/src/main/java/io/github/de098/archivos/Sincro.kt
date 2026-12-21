@@ -96,19 +96,19 @@ object Sincro {
 
     /** Cómo está la carpeta del móvil: cuántos archivos, cuánto ocupan y el cambio más nuevo. Solo mira el móvil. */
     fun huella(origen: String, sinFotos: Boolean = false): String {
-        var n = 0; var bytes = 0L; var ultimo = 0L
+        var n = 0; var bytes = 0L; var ultimo = 0L; var nombres = 0L
         fun ir(r: String, nivel: Int) {
             if (nivel > 40) return
             for (e in try { Local.listar(r) } catch (_: Exception) { return }) {
                 if (e.oculto) continue
-                if (e.carpeta) ir(e.ruta, nivel + 1) else if (sinFotos && esFoto(e.nombre)) continue else { n++; bytes += e.tam; ultimo = maxOf(ultimo, e.fecha) }
+                if (e.carpeta) ir(e.ruta, nivel + 1) else if (sinFotos && esFoto(e.nombre)) continue else { n++; bytes += e.tam; ultimo = maxOf(ultimo, e.fecha); nombres += e.ruta.hashCode() }
             }
         }
         ir(origen, 0)
-        return "$n/$bytes/$ultimo"
+        return "$n/$bytes/$ultimo/$nombres"      // con los nombres: cambiar uno o moverlo de carpeta también cuenta
     }
 
-    class Pendiente(val e: Entrada, val dst: String)
+    class Pendiente(val e: Entrada, val dst: String, val yaEsta: Boolean)
 
     /**
      * Compara y copia. avance(actual, hechos, total, archivos, archivosTotal); parar() true = dejarlo (lo copiado se queda
@@ -134,7 +134,7 @@ object Sincro {
                 val x = remotos[e.nombre.lowercase()]
                 if (e.carpeta) { if (x == null || x.carpeta) comparar(e.ruta, dst, nivel + 1); continue }
                 if (x != null && (x.carpeta || x.tam == e.tam && x.fecha >= e.fecha - 2000)) continue
-                falta.add(Pendiente(e, dst))
+                falta.add(Pendiente(e, dst, x != null))
             }
         }
         comparar(par.origen, par.destino, 0)
@@ -146,8 +146,11 @@ object Sincro {
             if (parar()) break
             avance(p.e.nombre, hechos, total, copiados, falta.size)
             val antes = hechos
+            if (!Local.existe(p.e.ruta)) continue      // borrado o cambiado de nombre mientras tanto
+            // si ya hay uno en el servidor no se toca hasta tener el nuevo entero
+            val salida = if (p.yaEsta) Ruta.provisional(p.dst) else p.dst
             try {
-                Local.leer(p.e.ruta).use { i -> od.escribir(p.dst).use { o ->
+                Local.leer(p.e.ruta).use { i -> od.escribir(salida).use { o ->
                     var ultimo = 0L
                     while (true) {
                         if (parar()) throw Cancelado()
@@ -157,13 +160,14 @@ object Sincro {
                         if (ahora - ultimo > 400) { ultimo = ahora; avance(p.e.nombre, hechos, total, copiados, falta.size) }
                     }
                 } }
+                if (p.e.fecha > 0) od.ponerFecha(salida, p.e.fecha)
+                if (p.yaEsta && !od.sustituir(salida, p.dst)) throw IOException("no_se_pudo")
             } catch (x: Exception) {
-                try { od.borrar(p.dst) } catch (_: Exception) {}       // nada de archivos a medias
+                try { od.borrar(salida) } catch (_: Exception) {}       // nada de archivos a medias
                 if (x is Cancelado) break
                 throw x
             }
             hechos = antes + maxOf(0L, p.e.tam)
-            if (p.e.fecha > 0) od.ponerFecha(p.dst, p.e.fecha)
             copiados++
         }
         avance("", hechos, total, copiados, falta.size)

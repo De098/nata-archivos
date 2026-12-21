@@ -325,7 +325,12 @@ class MainActivity : Activity() {
         /** Guarda el texto editado en el visor (como UTF-8). */
         @JavascriptInterface
         fun guardarTexto(p: Int, r: String, texto: String) = enHilo("guardarTexto", p) { _ ->
-            Origenes.de(r).escribir(r).use { it.write(texto.toByteArray(Charsets.UTF_8)) }
+            // entero en un archivo provisional y luego a su sitio: si se corta la red, el de antes sigue bien
+            val o = Origenes.de(r); val tmp = Ruta.provisional(r)
+            try {
+                o.escribir(tmp).use { it.write(texto.toByteArray(Charsets.UTF_8)) }
+                if (!o.sustituir(tmp, r)) throw java.io.IOException("no_se_pudo")
+            } catch (x: Exception) { try { o.borrar(tmp) } catch (_: Exception) {}; throw x }
         }
 
         // ---------- copiar, mover, borrar… ----------

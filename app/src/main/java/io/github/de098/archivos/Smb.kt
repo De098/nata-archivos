@@ -281,14 +281,17 @@ object Smb : Origen {
         return dest
     }
 
-    override fun moverRapido(r: String, destino: String): Boolean {
+    override fun moverRapido(r: String, destino: String) = cambiarSitio(r, destino, false)
+    override fun sustituir(r: String, destino: String) = cambiarSitio(r, destino, true)
+
+    private fun cambiarSitio(r: String, destino: String, encima: Boolean): Boolean {
         if (!Ruta.esSmb(destino)) return false
         val a = partes(r); val b = partes(destino)
         if (a.id != b.id || a.compartida != b.compartida || a.camino.isEmpty() || b.camino.isEmpty()) return false
         return try {
             con(r) { s, q ->
                 s.open(q.smb, EnumSet.of(AccessMask.DELETE, AccessMask.FILE_READ_ATTRIBUTES), null, SMB2ShareAccess.ALL,
-                    SMB2CreateDisposition.FILE_OPEN, null).use { it.rename(b.smb, false) }
+                    SMB2CreateDisposition.FILE_OPEN, null).use { it.rename(b.smb, encima) }
             }
             true
         } catch (_: Exception) { false }

@@ -51,6 +51,11 @@ object Ruta {
         else -> throw IOException("no_carpeta")
     }
 
+    /** Nombre provisional (oculto) al lado de r: se escribe ahí entero y luego ocupa su sitio con [Origen.sustituir], para
+     *  que un corte a medias no estropee lo que ya había. Siempre el mismo para r: si queda alguno, el siguiente lo pisa. */
+    fun provisional(r: String): String =
+        hijo(padre(r) ?: throw IOException("solo_lectura"), ".nata-tmp-" + Integer.toHexString(nombre(r).hashCode()))
+
     /** ¿b está dentro de a (o es a)? Para no copiar una carpeta dentro de sí misma. */
     fun dentro(a: String, b: String): Boolean {
         val x = a.trimEnd('/'); val y = b.trimEnd('/')
@@ -94,6 +99,9 @@ interface Origen {
     fun renombrar(r: String, nuevo: String): String
     /** Mover rápido sin copiar (mismo disco o misma compartida). false = no se puede así y hay que copiar. */
     fun moverRapido(r: String, destino: String): Boolean
+    /** Como [moverRapido] para un archivo, pero ocupando el sitio del que haya en destino, de una vez. false = no se pudo y
+     *  el de destino sigue como estaba. */
+    fun sustituir(r: String, destino: String): Boolean
     /** Borra (las carpetas con todo lo de dentro). */
     fun borrar(r: String)
     fun leer(r: String): InputStream
@@ -151,6 +159,12 @@ object Local : Origen {
         return x.renameTo(y)
     }
 
+    override fun sustituir(r: String, destino: String): Boolean {
+        if (!Ruta.esLocal(destino)) return false
+        val y = f(destino)
+        return !y.isDirectory && f(r).renameTo(y)
+    }
+
     override fun borrar(r: String) {
         val x = f(r)
         if (!x.exists()) return
@@ -202,6 +216,7 @@ object Compartido : Origen {
     override fun crearCarpeta(r: String) = throw IOException("solo_lectura")
     override fun renombrar(r: String, nuevo: String): String = throw IOException("solo_lectura")
     override fun moverRapido(r: String, destino: String) = false
+    override fun sustituir(r: String, destino: String) = false
     override fun borrar(r: String) {}
     override fun escribir(r: String): OutputStream = throw IOException("solo_lectura")
     override fun aleatorio(r: String, escribir: Boolean): Aleatorio = throw IOException("solo_lectura")

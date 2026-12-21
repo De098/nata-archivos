@@ -197,34 +197,39 @@ object Trabajos {
         val od = Origenes.de(dst); val oo = Origenes.de(e.ruta)
         t.actual = e.nombre
         val existe = od.existe(dst)
+        var reemplazar = false
         if (existe) {
             val destinoEsCarpeta = try { od.info(dst).carpeta } catch (_: Exception) { false }
-            if (!(e.carpeta && destinoEsCarpeta)) {
+            // un archivo y una carpeta con el mismo nombre: se quedan los dos (reemplazar borraría la carpeta entera)
+            if (e.carpeta != destinoEsCarpeta) dst = nombreLibre(Ruta.padre(dst)!!, e.nombre)
+            else if (!e.carpeta) {
                 when (decidir(t, e.nombre)) {
                     "saltar" -> { t.saltados++; saltarCuenta(t, e); return false }
                     "ambos" -> dst = nombreLibre(Ruta.padre(dst)!!, e.nombre)
-                    else -> od.borrar(dst)
+                    else -> reemplazar = true      // el que hay no se toca hasta tener el nuevo entero
                 }
             }
         }
         // mover en el mismo disco o la misma compartida: al momento
-        if (mover && !(e.carpeta && existe && od.existe(dst)) && oo.moverRapido(e.ruta, dst)) {
+        if (mover && (if (reemplazar) oo.sustituir(e.ruta, dst) else !(e.carpeta && existe && od.existe(dst)) && oo.moverRapido(e.ruta, dst))) {
             saltarCuenta(t, e, contarComoHecho = true); return true
         }
         if (e.carpeta) {
             if (!od.existe(dst)) od.crearCarpeta(dst)
             var todo = true
             for (h in oo.listar(e.ruta)) if (!copiarUno(t, h, Ruta.hijo(dst, h.nombre), mover)) todo = false
-            if (mover && todo) oo.borrar(e.ruta)
+            // solo si ha quedado vacía: lo que haya llegado mientras tanto (una foto recién hecha) no se ha copiado
+            if (mover && todo && oo.listar(e.ruta).isEmpty()) oo.borrar(e.ruta)
             return todo
         }
         // archivo
-        if (!mover && Ruta.esSmb(e.ruta) && Ruta.esSmb(dst) && e.tam > 1_000_000 && Smb.copiaEnServidor(e.ruta, dst)) {
+        val salida = if (reemplazar) Ruta.provisional(dst) else dst
+        if (!mover && Ruta.esSmb(e.ruta) && Ruta.esSmb(dst) && e.tam > 1_000_000 && Smb.copiaEnServidor(e.ruta, salida)) {
             t.hechos += e.tam
         } else {
             val antes = t.hechos
             try {
-                oo.leer(e.ruta).use { i -> od.escribir(dst).use { o ->
+                oo.leer(e.ruta).use { i -> od.escribir(salida).use { o ->
                     val b = ByteArray(1 shl 20)
                     while (true) {
                         parar(t)
@@ -233,7 +238,7 @@ object Trabajos {
                     }
                 } }
             } catch (x: Exception) {
-                try { od.borrar(dst) } catch (_: Exception) {}      // nada de archivos a medias
+                try { od.borrar(salida) } catch (_: Exception) {}      // nada de archivos a medias
                 if (x is Cancelado) throw x
                 t.errorNombre = e.nombre
                 throw x
@@ -241,7 +246,12 @@ object Trabajos {
             // si el tamaño cambió por el camino, la barra no se pasa
             if (e.tam >= 0) t.hechos = antes + e.tam
         }
-        if (e.fecha > 0) od.ponerFecha(dst, e.fecha)
+        if (e.fecha > 0) od.ponerFecha(salida, e.fecha)
+        if (reemplazar && !od.sustituir(salida, dst)) {
+            try { od.borrar(salida) } catch (_: Exception) {}
+            t.errorNombre = e.nombre
+            throw IOException("no_se_pudo")
+        }
         t.archivos++
         if (mover) oo.borrar(e.ruta)
         return true
