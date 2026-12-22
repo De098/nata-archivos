@@ -1,1 +1,6 @@
-Réveil du serveur : le compte à rebours descend seconde par seconde et « ne répond pas » n'apparaît plus en pleine attente. Les icônes de la barre de sélection (copier, déplacer, supprimer…) passent au bleu de l'app. En créant une synchronisation, vous pouvez choisir le nom du dossier sur le serveur (pratique si deux téléphones se synchronisent au même endroit).
+Fichiers à l'abri si le réseau coupe : remplacer, synchroniser ou déplacer ne peut plus rien faire perdre.
+Une copie arrivée à la fin d'une autre ne reste plus en attente.
+La recherche ne se ferme plus toute seule.
+À la création d'une synchronisation, vous choisissez le nom du dossier sur le serveur.
+Réveil du serveur : compte à rebours seconde par seconde.
+Meilleur affichage en grands caractères et couleurs plus lisibles.

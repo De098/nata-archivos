@@ -1,1 +1,6 @@
-Despertar el servidor: el compte enrere baixa segon a segon i ja no surt «no respon» a mitja espera. Les icones de la barra de selecció (copiar, moure, esborrar…) amb el blau de l'app. En crear una sincronització pots triar el nom de la carpeta al servidor (útil si dos mòbils se sincronitzen al mateix lloc).
+Fitxers segurs si es talla la xarxa: en reemplaçar, sincronitzar o moure ja no es pot perdre res.
+Una còpia que arribava en acabar-ne una altra ja no es queda en espera.
+La cerca ja no es tanca sola.
+En crear una sincronització pots triar el nom de la carpeta al servidor.
+Despertar el servidor: compte enrere segon a segon.
+Millor amb lletra gran i colors més fàcils de llegir.

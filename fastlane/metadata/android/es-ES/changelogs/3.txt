@@ -1,1 +1,6 @@
-Despertar el servidor: la cuenta atrás baja segundo a segundo y ya no sale «no responde» a mitad de la espera. Los iconos de la barra de selección (copiar, mover, borrar…) en el azul de la app. Al crear una sincronización puedes elegir el nombre de la carpeta en el servidor (útil si dos móviles se sincronizan en el mismo sitio).
+Archivos a salvo si se corta la red: al reemplazar, sincronizar o mover ya no se puede perder nada.
+Una copia que llegaba al acabar otra ya no se queda en espera.
+La búsqueda ya no se cierra sola.
+Al crear una sincronización puedes elegir el nombre de la carpeta en el servidor.
+Despertar el servidor: cuenta atrás segundo a segundo.
+Mejor con letra grande y colores que se leen mejor.

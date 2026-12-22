@@ -1,1 +1,6 @@
-Server aufwecken: Der Countdown zählt jetzt Sekunde für Sekunde herunter, und „antwortet nicht“ erscheint nicht mehr mitten im Warten. Die Symbole der Auswahlleiste (Kopieren, Verschieben, Löschen …) im Blau der App. Beim Anlegen einer Synchronisierung kannst du den Ordnernamen auf dem Server wählen (praktisch, wenn zwei Handys an denselben Ort synchronisieren).
+Dateien bleiben sicher, wenn das Netz abbricht: Beim Ersetzen, Synchronisieren oder Verschieben geht nichts mehr verloren.
+Eine Kopie, die gerade am Ende einer anderen ankam, bleibt nicht mehr hängen.
+Die Suche schließt sich nicht mehr von selbst.
+Beim Anlegen einer Synchronisierung ist der Ordnername auf dem Server wählbar.
+Server wecken: Countdown im Sekundentakt.
+Besser mit großer Schrift, besser lesbare Farben.

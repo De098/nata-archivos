@@ -1,1 +1,6 @@
-Riattivare il server: il conto alla rovescia scende secondo per secondo e «non risponde» non compare più a metà attesa. Le icone della barra di selezione (copia, sposta, elimina…) nel blu dell'app. Quando crei una sincronizzazione puoi scegliere il nome della cartella sul server (utile se due telefoni si sincronizzano nello stesso posto).
+File al sicuro se cade la rete: sostituendo, sincronizzando o spostando non si perde più nulla.
+Una copia arrivata alla fine di un'altra non resta più in attesa.
+La ricerca non si chiude più da sola.
+Creando una sincronizzazione puoi scegliere il nome della cartella sul server.
+Risveglio del server: conto alla rovescia secondo per secondo.
+Migliore con i caratteri grandi e colori più leggibili.

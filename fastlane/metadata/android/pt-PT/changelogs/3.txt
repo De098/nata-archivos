@@ -1,1 +1,6 @@
-Acordar o servidor: a contagem decrescente desce segundo a segundo e «não responde» já não aparece a meio da espera. Os ícones da barra de seleção (copiar, mover, apagar…) no azul da app. Ao criar uma sincronização podes escolher o nome da pasta no servidor (útil se dois telemóveis sincronizam para o mesmo sítio).
+Ficheiros a salvo se a rede falhar: ao substituir, sincronizar ou mover já não se perde nada.
+Uma cópia que chegava ao terminar outra já não fica em espera.
+A pesquisa já não se fecha sozinha.
+Ao criar uma sincronização podes escolher o nome da pasta no servidor.
+Acordar o servidor: contagem decrescente segundo a segundo.
+Melhor com letra grande e cores mais fáceis de ler.
